@@ -1,0 +1,88 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "streamers": {
+      "$sid": {
+        ".read": "auth != null && auth.uid === $sid",
+        ".write": "auth != null && auth.uid === $sid",
+        "meta": {
+          "obsKey": {
+            ".validate": "newData.isString() && newData.val().length >= 16 && newData.val().length <= 64"
+          }
+        }
+      }
+    },
+    "obs": {
+      "$key": {
+        ".read": true,
+        ".write": "auth != null && (!data.exists() || root.child('streamers').child(auth.uid).child('meta').child('obsKey').val() === $key)",
+        "$id": {
+          "src": {
+            ".validate": "newData.isString() && (newData.val() === '' || newData.val().matches(/^https?:\\/\\//))"
+          }
+        }
+      }
+    },
+    "ovstat": {
+      "$key": {
+        ".read": true,
+        "$iid": {
+          ".write": "root.child('obs').child($key).exists()",
+          ".validate": "newData.hasChildren(['b','t']) && newData.child('b').isString() && newData.child('b').val().length < 40 && newData.child('t').isNumber()"
+        }
+      }
+    },
+    "pkRelay": {
+      "$sid": {
+        "$tok": {
+          ".read": "auth != null && auth.uid === $sid",
+          ".write": "$tok.length >= 24 && root.child('streamers').child($sid).child('meta').child('pkRelayTok').val() === $tok",
+          ".validate": "newData.hasChildren(['t','m']) && newData.child('t').isNumber() && newData.child('m').isString() && newData.child('m').val().length < 2000 && (!newData.hasChild('g') || newData.child('g').isNumber())",
+          "t": {
+            ".validate": "newData.isNumber()"
+          },
+          "m": {
+            ".validate": "newData.isString()"
+          },
+          "g": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "pkVdo": {
+      "$sid": {
+        "$tok": {
+          ".read": "auth != null && auth.uid === $sid",
+          ".write": "$tok.length >= 24 && root.child('streamers').child($sid).child('meta').child('pkRelayTok').val() === $tok",
+          ".validate": "newData.hasChild('t') && (newData.hasChild('c') || newData.hasChild('g'))",
+          "t": {
+            ".validate": "newData.isNumber()"
+          },
+          "c": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9]{4,40}$/)"
+          },
+          "g": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9]{4,40}$/)"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "config": {
+      ".read": true
+    }
+  }
+}

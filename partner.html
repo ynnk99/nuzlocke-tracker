@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Soul Link · Partner-Sync</title>
+<style>
+  :root{ color-scheme: dark; --bg:#14161b; --panel:#1d2027; --panel2:#262a33; --border:#343946; --text:#e8eaf0; --dim:#9aa1b2; --accent:#7c5cff; --ok:#3ecf8e; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main{ max-width:680px; margin:0 auto; padding:28px 18px 60px; }
+  h1{ font-size:22px; margin:0 0 4px; }
+  .sub{ color:var(--dim); margin:0 0 20px; }
+  .card{ background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:16px 18px; margin-bottom:14px; }
+  .card h2{ font-size:14px; margin:0 0 8px; letter-spacing:.02em; }
+  .card h2 span{ display:inline-block; min-width:22px; height:22px; line-height:22px; text-align:center; border-radius:50%; background:var(--accent); color:#fff; font-size:12px; margin-right:8px; }
+  label{ display:block; font-size:12.5px; color:var(--dim); margin:10px 0 4px; }
+  input[type=text], select{ width:100%; padding:9px 11px; border-radius:9px; border:1px solid var(--border); background:var(--panel2); color:var(--text); font:inherit; }
+  .small-btn, button.primary{ padding:8px 14px; border-radius:9px; border:1px solid var(--border); background:var(--panel2); color:var(--text); font:inherit; font-size:13.5px; cursor:pointer; }
+  .small-btn:hover, button.primary:hover{ border-color:var(--accent); }
+  button.primary{ background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  .hint{ color:var(--dim); font-size:12.5px; margin:8px 0 0; }
+  #stat{ font-size:13.5px; }
+  .err{ background:#3a1d22; border-color:#7a2f3a; }
+  code{ background:var(--panel2); padding:1px 6px; border-radius:5px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🎮 Soul Link · Partner-Sync</h1>
+  <p class="sub">Schickt dein Pokémon-Team automatisch an den Tracker deines Soul-Link-Partners. Es werden nur Art, Level, KP und Spitzname übertragen – keine Speicherstände, keine Dateien.</p>
+  <div id="bad" class="card err" style="display:none"><b>Dieser Link ist unvollständig.</b> Bitte den kompletten Link verwenden, den du bekommen hast.</div>
+  <div id="app">
+    <div class="card"><h2><span>1</span>Spiel</h2>
+      <select id="fam"><option value="3">Gen 3 · GBA (Rubin, Saphir, Smaragd, Feuerrot, Blattgrün)</option><option value="4">Gen 4 · DS (Diamant, Perl, Platin, HeartGold, SoulSilver)</option><option value="5">Gen 5 · DS (Schwarz, Weiß, Schwarz 2, Weiß 2)</option></select>
+    </div>
+    <div class="card"><h2><span>2</span>Ordner für den Austausch</h2>
+      <p class="hint" style="margin-top:0">Lege einen <b>leeren</b> Ordner an und trage hier den vollständigen Pfad ein, z. B. <code>C:\Users\Name\Documents\pokesync</code>.</p>
+      <input type="text" id="path" placeholder="C:\Users\Name\Documents\pokesync" spellcheck="false">
+    </div>
+    <div class="card"><h2><span>3</span>Skript in den Emulator laden</h2>
+      <button class="small-btn" id="lua">⬇ Lua-Skript herunterladen</button>
+      <p class="hint">Das Skript muss <u>nicht</u> in den Ordner. Es wird im Emulator gestartet und schreibt selbst Dateien dorthin.<br>DeSmuME: Tools → Lua Scripting → New Lua Script Window → Browse → Run.<br>mGBA: Tools → Scripting → File → Load script.<br>BizHawk: Tools → Lua Console → Open Script.<br>Danach das Spiel starten und einen Spielstand laden.</p>
+    </div>
+    <div class="card"><h2><span>4</span>Verbinden</h2>
+      <div id="noapi" class="hint" style="display:none;margin-top:0">Dafür wird Chrome oder Edge benötigt (in Brave: <code>brave://flags/#file-system-access-api</code> aktivieren).</div>
+      <button class="primary" id="connect">📁 Ordner verbinden</button> <button class="small-btn" id="resume" style="display:none">↻ Letzten Ordner fortsetzen</button>
+      <p class="hint">Wähle denselben Ordner wie in Schritt 2 und erlaube den Zugriff. Diese Seite muss danach geöffnet bleiben, solange ihr spielt.</p>
+    </div>
+    <div class="card"><h2><span>5</span>Kamera &amp; Gameplay für den Stream (optional)</h2>
+      <p class="hint" style="margin-top:0">Damit du deine Links nicht per Discord schicken musst: Die IDs unten sind schon für dich erzeugt und werden automatisch an den Streamer übermittelt. Er bekommt daraus die Links für OBS. Du musst nur noch deine beiden Links öffnen und die Tabs <b>offen lassen</b>, solange ihr streamt.</p>
+      <label for="vc">Kamera-ID</label><input type="text" id="vc" spellcheck="false" autocomplete="off">
+      <label for="vg">Gameplay-ID</label><input type="text" id="vg" spellcheck="false" autocomplete="off">
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="primary" id="vcOpen">📷 Kamera starten</button>
+        <button class="primary" id="vgOpen">🖥 Gameplay teilen</button>
+        <button class="small-btn" id="vNew" title="Neue zufällige IDs erzeugen">↻ Neue IDs</button>
+      </div>
+      <p class="hint" id="vStat"></p>
+      <p class="hint">Kamera: im Fenster deine Webcam und dein Mikro wählen. Gameplay: das Emulator-Fenster auswählen (nicht den ganzen Bildschirm). Läuft über <code>vdo.ninja</code> direkt im Browser, ohne Installation. Nur Buchstaben und Zahlen, mindestens 4 Zeichen.</p>
+    </div>
+    <div class="card" id="stat">Noch nicht verbunden.</div>
+    <div class="card" id="net" style="display:none"></div>
+  </div>
+</main>
+<script src="firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
+<script src="emusync.js"></script>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const q = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const SID = q.get('s') || '', TOK = q.get('k') || '';
+  if (!SID || !/^[0-9a-f]{24,64}$/.test(TOK)){ $('bad').style.display = ''; $('app').style.display = 'none'; return; }
+  const firebaseConfig = window.FIREBASE_CONFIG || {};
+  if (!firebaseConfig.apiKey || /DEIN|YOUR|xxxx/i.test(firebaseConfig.apiKey)){ document.body.innerHTML = '<p style="font:16px system-ui;padding:24px;color:#eee">firebase-config.js ist noch nicht ausgefüllt (siehe README).</p>'; throw new Error('firebase-config.js fehlt'); }
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database(), ref = db.ref('pkRelay/' + SID + '/' + TOK);
+  const KEY = 'pkPartner:' + SID;
+  const cfg = () => { let c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e){} return Object.assign({ fam: 4, path: '', addr: 0, afam: 0 }, c); };
+  const save = o => { try { localStorage.setItem(KEY, JSON.stringify(Object.assign(cfg(), o))); } catch (e){} };
+  const c0 = cfg(); $('fam').value = String(c0.fam); $('path').value = c0.path;
+  $('fam').onchange = () => { save({ fam: +$('fam').value }); if (E.on) E.stop('Spiel geändert – bitte neu verbinden.'); };
+  $('path').oninput = () => save({ path: $('path').value.trim() });
+  if (!('showDirectoryPicker' in window)){ $('noapi').style.display = ''; $('connect').style.display = 'none'; }
+  EMU.hGet('dir').then(h => { if (h && 'showDirectoryPicker' in window) $('resume').style.display = ''; });
+  // ---- Kamera / Gameplay (VDO.Ninja): IDs lokal merken und an den Streamer übermitteln
+  const VK = 'pkVdo:' + SID, vref = db.ref('pkVdo/' + SID + '/' + TOK), ID_RE = /^[A-Za-z0-9]{4,40}$/;
+  const rid = pre => { const a = new Uint8Array(6); crypto.getRandomValues(a); return pre + Array.from(a, b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''); };
+  let vd = {}; try { vd = JSON.parse(localStorage.getItem(VK) || '{}') || {}; } catch (e){}
+  if (!ID_RE.test(vd.c || '')) vd.c = rid('cam'); if (!ID_RE.test(vd.g || '')) vd.g = rid('game');
+  const vSave = () => { try { localStorage.setItem(VK, JSON.stringify(vd)); } catch (e){} };
+  let vT = 0;
+  function vSend(){
+    clearTimeout(vT); const c = $('vc').value.trim(), g = $('vg').value.trim(), okc = ID_RE.test(c), okg = ID_RE.test(g);
+    if (!okc && c || !okg && g){ $('vStat').textContent = '⚠️ IDs: nur Buchstaben und Zahlen, mindestens 4 Zeichen.'; return; }
+    if (!okc && !okg){ $('vStat').textContent = ''; vref.remove().catch(() => {}); return; }
+    const o = { t: firebase.database.ServerValue.TIMESTAMP }; if (okc) o.c = c; if (okg) o.g = g;
+    vref.set(o).then(() => { $('vStat').textContent = '✔ An den Streamer übermittelt.'; }).catch(e => { $('vStat').textContent = /PERMISSION/i.test(e.code || e.message) ? '⚠️ Senden nicht erlaubt – der Link wurde vermutlich ungültig gemacht. Bitte einen neuen Link anfordern.' : '⚠️ Senden fehlgeschlagen: ' + e.message; });
+  }
+  function vChanged(){ vd.c = $('vc').value.trim(); vd.g = $('vg').value.trim(); vSave(); $('vStat').textContent = '…'; clearTimeout(vT); vT = setTimeout(vSend, 700); }
+  $('vc').value = vd.c; $('vg').value = vd.g; vSave();
+  $('vc').oninput = $('vg').oninput = vChanged;
+  $('vNew').onclick = () => { $('vc').value = rid('cam'); $('vg').value = rid('game'); vChanged(); };
+  $('vcOpen').onclick = () => { const c = $('vc').value.trim(); if (!ID_RE.test(c)){ alert('Bitte eine gültige Kamera-ID eintragen (Buchstaben/Zahlen, mind. 4 Zeichen).'); return; } vSend(); window.open('https://vdo.ninja/?push=' + c + '&webcam', '_blank', 'noopener'); };
+  $('vgOpen').onclick = () => { const g = $('vg').value.trim(); if (!ID_RE.test(g)){ alert('Bitte eine gültige Gameplay-ID eintragen (Buchstaben/Zahlen, mind. 4 Zeichen).'); return; } vSend(); window.open('https://vdo.ninja/?push=' + g + '&screenshare', '_blank', 'noopener'); };
+  setTimeout(vSend, 1200);
+  const NAMES = null; // Artnamen sind für den Partner nicht nötig: Nummer reicht
+  let last = null, sendErr = '', sentAt = 0, bdI = null;
+  function send(mons){
+    last = mons.map(m => [m.pid >>> 0, m.sp, m.lvl, m.hp, 0, String(m.nick || '').slice(0, 16), m.dead ? 1 : 0, m.loc | 0, m.eloc | 0, [m.it | 0, m.ab | 0, m.as | 0, m.ev || [], m.iv || [], m.gen | 0, m.na | 0]]);
+    push();
+  }
+  function push(){
+    if (!last) return;
+    ref.set({ t: firebase.database.ServerValue.TIMESTAMP, g: E.fam, m: JSON.stringify(bdI ? last.concat([{ b: bdI }]) : last) }).then(() => { sendErr = ''; sentAt = Date.now(); }).catch(e => { sendErr = /PERMISSION/i.test(e.code || e.message) ? 'Senden nicht erlaubt – der Link wurde vermutlich ungültig gemacht. Bitte einen neuen Link anfordern.' : 'Senden fehlgeschlagen: ' + (e.message || e); });
+  }
+  const E = new EMU.Engine({
+    onMons: mons => { send(mons); return true; },
+    onLock: addr => save({ addr, afam: E.fam }),
+    onBadges: info => { bdI = info; push(); },
+    onUi: ui
+  });
+  setInterval(() => { if (E.on && E.addr && last) push(); }, 20000); // Lebenszeichen
+  function ui(){
+    let h = E.statusHtml(sp => '#' + sp);
+    if (E.on){
+      h += '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">' + (sendErr ? '⚠️ ' + EMU.esc(sendErr) : sentAt ? '📡 Team an den Tracker gesendet (vor ' + Math.round((Date.now() - sentAt) / 1000) + ' s)' : '📡 Noch nichts gesendet') + '</div>';
+    }
+    $('stat').innerHTML = h;
+  }
+  setInterval(ui, 1000);
+  $('stat').addEventListener('click', ev => { E.click(ev.target); });
+  async function start(h){ const c = cfg(); await E.start(h, +c.fam, c.addr && c.afam === +c.fam ? c.addr : 0); }
+  $('connect').onclick = async () => { try { const h = await window.showDirectoryPicker({ mode: 'readwrite' }); await EMU.hPut('dir', h); await start(h); } catch (e){ if (e && e.name !== 'AbortError') alert('Ordner konnte nicht verbunden werden: ' + e.message); } };
+  $('resume').onclick = async () => { try { const h = await EMU.hGet('dir'); if (!h) return; if ((await h.requestPermission({ mode: 'readwrite' })) !== 'granted'){ alert('Zugriff nicht erlaubt'); return; } await start(h); } catch (e){ alert('Fortsetzen nicht möglich: ' + e.message); } };
+  $('lua').onclick = () => { const c = cfg(); if (!c.path){ alert('Bitte zuerst den Ordner-Pfad eintragen.'); return; } const blob = new Blob([EMU.lua({ gen: c.fam, folder: c.path })], { type: 'text/plain' }), u = URL.createObjectURL(blob), l = document.createElement('a'); l.href = u; l.download = 'pokemon-sync-gen' + c.fam + '.lua'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); };
+  ui();
+})();
+</script>
+</body>
+</html>
