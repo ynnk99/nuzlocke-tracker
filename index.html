@@ -1197,7 +1197,7 @@ body.v2 #app2{ display:block; position:fixed; inset:0; overflow:auto; background
 #a2Top{ display:grid; grid-template-columns:minmax(0,1fr) 400px; gap:24px; padding:24px 28px 0; align-items:start; }
 #a2Top aside{ max-height:calc(100vh - 110px); overflow:auto; position:sticky; top:86px; }
 #a2PrevP h3 small{ font:400 13px 'Inter',sans-serif; color:var(--muted); margin-left:8px; }
-#a2Prev{ width:min(100%,calc((100vh - 230px)*16/9)); margin:0 auto; aspect-ratio:16/9; position:relative; overflow:hidden; border-radius:8px; border:1px solid var(--border); background:repeating-conic-gradient(rgba(128,128,140,.25) 0 25%,rgba(128,128,140,.12) 0 50%) 0 0/16px 16px; }
+#a2Prev{ width:min(100%,calc((100vh - 275px)*16/9)); margin:0 auto; aspect-ratio:16/9; position:relative; overflow:hidden; border-radius:8px; border:1px solid var(--border); background:repeating-conic-gradient(rgba(128,128,140,.25) 0 25%,rgba(128,128,140,.12) 0 50%) 0 0/16px 16px; }
 #a2Prev #canvasScroll{ position:absolute; inset:0; padding:0; overflow:hidden; }
 body.v2 #a2Props #propsSection{ display:block; height:auto; max-height:none; flex:none; border:0; padding:0; background:transparent; overflow:visible; }
 body.v2 #a2Props #propsBody{ padding:0; }
@@ -1224,6 +1224,23 @@ body.v2 #a2Props [data-pkopen]{ display:none; }
 .a2-lp input[type=text], .a2-lp select, #a2LayBody select{ width:100%; }
 .a2-hint{ font-size:12.5px; color:var(--muted); line-height:1.45; margin:8px 0 0; }
 @media (prefers-reduced-motion:reduce){ .a2-sw button:after{ transition:none; } }
+/* Fenster in der Vorschau verschieben und skalieren */
+#lyBar{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 10px; } #lyBar span{ flex:1 1 260px; font-size:12.5px; line-height:1.4; color:var(--muted); } #lyBar button:disabled{ opacity:.45; cursor:default; }
+.ov.ly-other{ visibility:hidden !important; pointer-events:none !important; } .ov.ly-other *{ visibility:hidden !important; pointer-events:none !important; } .ov.ly-ed{ cursor:default; outline:none !important; border-color:transparent; } .ov.ly-ed > .resize-handle{ display:none !important; }
+.lyed{ position:absolute; inset:0; z-index:5; font-family:'Inter',system-ui,sans-serif; }
+.lyw{ position:absolute; box-sizing:border-box; cursor:move; touch-action:none; outline:none; border-radius:4px; }
+.lyw:hover, .lyw:focus-visible{ box-shadow:0 0 0 1.5px #fff, 0 0 0 3px rgba(0,0,0,.45); }
+.lyw.sel{ box-shadow:0 0 0 2px var(--sel), 0 0 0 3px #fff; z-index:30 !important; }
+.lyw-t{ position:absolute; left:4px; top:4px; max-width:calc(100% - 8px); box-sizing:border-box; padding:3px 7px; border-radius:5px; background:rgba(12,14,22,.88); color:#fff; font:600 11px/1.3 'Inter',sans-serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; opacity:0; }
+.lyw:hover .lyw-t, .lyw.sel .lyw-t, .lyw:focus-visible .lyw-t{ opacity:1; }
+.lyh{ position:absolute; width:18px; height:18px; margin:-9px; display:none; touch-action:none; z-index:2; } .lyw.sel .lyh{ display:block; }
+.lyh:after{ content:""; position:absolute; left:4px; top:4px; width:10px; height:10px; box-sizing:border-box; background:#fff; border:2px solid var(--sel); border-radius:50%; }
+.lyh.n, .lyh.s{ left:18px; right:18px; width:auto; height:12px; margin:-6px 0; } .lyh.e, .lyh.w{ top:18px; bottom:18px; height:auto; width:12px; margin:0 -6px; }
+.lyh.n:after, .lyh.s:after{ left:50%; margin-left:-9px; top:3px; width:18px; height:6px; border-radius:3px; border-width:1.5px; } .lyh.e:after, .lyh.w:after{ top:50%; margin-top:-9px; left:3px; width:6px; height:18px; border-radius:3px; border-width:1.5px; }
+.lyh.n, .lyh.nw, .lyh.ne{ top:0; } .lyh.s, .lyh.sw, .lyh.se{ top:100%; } .lyh.w, .lyh.nw, .lyh.sw{ left:0; } .lyh.e, .lyh.ne, .lyh.se{ left:100%; }
+.lyh.n{ cursor:ns-resize; } .lyh.s{ cursor:ns-resize; } .lyh.e, .lyh.w{ cursor:ew-resize; } .lyh.nw, .lyh.se{ cursor:nwse-resize; } .lyh.ne, .lyh.sw{ cursor:nesw-resize; }
+@media (pointer:coarse){ .lyh.nw, .lyh.ne, .lyh.sw, .lyh.se{ width:30px; height:30px; margin:-15px; } .lyh.nw:after, .lyh.ne:after, .lyh.sw:after, .lyh.se:after{ left:9px; top:9px; width:12px; height:12px; } }
+.lyg{ position:absolute; background:#ff4d8d; pointer-events:none; z-index:40; }
 @media (max-width:1100px){ #a2Grid, #a2Top{ grid-template-columns:1fr; } #a2Top aside{ position:static; max-height:none; } #a2Side{ position:static; max-height:none; } #a2Home{ padding:22px 16px 40px; } #a2Bar{ padding:10px 16px; } #a2Head{ padding:0 16px; } }
 </style>
 body.v2 #a2Props .field-gap:has(> select[data-act="pkView"]){ display:none; }
@@ -2540,7 +2557,7 @@ body.v2 #a2Props .field-gap:has(> select[data-act="pkView"]){ display:none; }
   const mainEl = document.getElementById('main');
   const zoomVal = document.getElementById('zoomVal');
   const STAGE_W = 1920, STAGE_H = 1080;
-  const MIN_SCALE = 0.2, MAX_SCALE = 4;
+  const MIN_SCALE = 0.1, MAX_SCALE = 4;
 
   // Zoom der Vorschau. Der Punkt unter dem Mauszeiger (clientX/clientY) bleibt dabei an derselben Stelle.
   function setZoom(newScale, clientX, clientY){
@@ -3671,7 +3688,7 @@ body.v2 #a2Props .field-gap:has(> select[data-act="pkView"]){ display:none; }
       '<p class="hint">Größe über die Breite ändern (Seitenverhältnis bleibt, Standard 440 × 124).</p>';
   }
 
-  function updateCanvasEl(item, nowMs){ try { updateCanvasEl0(item, nowMs); } finally { try { thcApply(ensureCanvasEl(item), item); } catch (e){ console.warn('Theme-Farben', e); } } }
+  function updateCanvasEl(item, nowMs){ try { updateCanvasEl0(item, nowMs); } finally { try { thcApply(ensureCanvasEl(item), item); } catch (e){ console.warn('Theme-Farben', e); } try { lyEdSync(item, canvasEls[item.id]); } catch (e){ console.warn('Fenster-Editor', e); } } }
   function updateCanvasEl0(item, nowMs){
     const rec = ensureCanvasEl(item);
     const el = rec.el;
@@ -7647,6 +7664,28 @@ body.v2 #a2Props .field-gap:has(> select[data-act="pkView"]){ display:none; }
     }
     return out;
   }
+  // ---- Eigene Fenster-Anordnung: item.lyPos = { '<Spielerzahl>_<Spieler>_<Bildschirmart>_<Fenster>': {x,y,w,h} } (1920×1080-Pixel); was fehlt, bleibt am Standardplatz ----
+  const LY_MIN = 60;
+  const lyKey = (n, i, kind, win) => n + '_' + i + '_' + kind + '_' + win;
+  function lyClean(r){
+    if (!r || typeof r !== 'object') return null; const v = ['x', 'y', 'w', 'h'].map(q => Math.round(Number(r[q]))); if (!v.every(isFinite)) return null;
+    const w = Math.max(LY_MIN, Math.min(1920, v[2])), h = Math.max(LY_MIN, Math.min(1080, v[3]));
+    return { x: Math.max(0, Math.min(1920 - w, v[0])), y: Math.max(0, Math.min(1080 - h, v[1])), w, h };
+  }
+  function lyLayout(item, n, kinds){
+    const L = lyCompute(n, kinds), pos = item.lyPos || {};
+    L.players.forEach((p, i) => {
+      const own = (win, d) => lyClean(pos[lyKey(n, i, p.kind, win)]) || d, t0 = p.team, i0 = p.info;
+      p.screens = p.screens.map((r, j) => own('s' + j, r)); p.cam = own('cam', p.cam); p.info = own('info', i0); p.team = own('team', t0);
+      // Schrift wächst mit, wenn Tracker oder Team größer gezogen werden
+      p.infoF = Math.max(1, p.info.h / i0.h); p.teamF = Math.max(1, Math.sqrt(p.team.w * p.team.h / (t0.w * t0.h)));
+      if (p.team.w !== t0.w || p.team.h !== t0.h){ // Team: Spaltenzahl passend zur neuen Form wählen (Standard behalten, solange sie fast gleich gut passt)
+        const q = c => Math.min((p.team.w - 16) / c, (p.team.h - 12) / (6 / c)); let best = p.cols;
+        [1, 2, 3, 6].forEach(c => { if (q(c) > q(best) * 1.08) best = c; }); p.cols = best; p.rows = 6 / best;
+      }
+    });
+    return L;
+  }
   // VDO.Ninja-Link für die Einbettung: saubere Ausgabe (ohne Bedienelemente); in der Editor-Vorschau ohne Ton
   function lyUrl(u, quiet){
     u = String(u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
@@ -7676,65 +7715,80 @@ body.v2 #a2Props .field-gap:has(> select[data-act="pkView"]){ display:none; }
   function renderStreamEl(rec, item, k){
     if (!rec.contentEl || rec.contentEl.dataset.kind !== 'stream'){
       rec.inner.innerHTML = ''; const d = document.createElement('div'); d.dataset.kind = 'stream'; d.style.cssText = 'width:100%;height:100%;position:relative;overflow:hidden;';
-      rec.inner.appendChild(d); rec.contentEl = d; rec.ly = { sig: '', teams: [], stats: [], k: 0 };
+      rec.inner.appendChild(d); rec.contentEl = d; rec.ly = { geo: '', teams: [], stats: [], place: [], k: 0 };
     }
     const root = rec.contentEl, ly = rec.ly, soul = !!item.pkSoul, n = soul ? 2 : 1, kinds = []; for (let i = 0; i < n; i++) kinds.push(lyKindOf(item, i));
-    const L = lyCompute(n, kinds), urls = i => [String((item.lyCam || [])[i] || ''), String((item.lyGame || [])[i] || ''), String((item.lyGame2 || [])[i] || '')];
-    const sig = JSON.stringify([n, kinds, L, item.lyCam, item.lyGame, item.lyGame2, item.lyDs, item.lyFrame, item.lyBg, item.lyDsSrc, item.lyCrop, item.lyLive, k, LY_EDITOR, item.color, item.fontFamily, item.pkN1, item.pkN2, item.name, item.pkGame, item.pkAttempt, item.pkBadge, item.pkBadgeMax, item.pkCap, item.pkT, item.pkT2, item.pkG, item.pkG2, item.pkB, item.pkB2, item.pkStyle, item.pkLab, item.pkLang, item.fontSize]);
-    // Aufbau nur bei Strukturänderung, die Team-Flächen werden aber immer mit den aktuellen Daten gezeichnet
-    const px = v => (v * k) + 'px', box = (r, css) => { const e = document.createElement('div'); e.style.cssText = 'position:absolute;left:' + px(r.x) + ';top:' + px(r.y) + ';width:' + px(r.w) + ';height:' + px(r.h) + ';box-sizing:border-box;' + (css || ''); return e; };
-    const struct = JSON.stringify([n, kinds, L, item.lyCam, item.lyGame, item.lyGame2, item.lyDs, item.lyFrame, item.lyBg, item.lyDsSrc, item.lyCrop, item.lyLive, k, LY_EDITOR, item.color, item.fontFamily, item.pkN1, item.pkN2, item.name, item.pkGame, item.lyGName, item.pkAttempt, item.pkBadge, item.pkBadgeMax, item.pkCap, item.pkG, item.pkG2, item.pkB, item.pkB2, item.fontSize]);
+    const L = lyLayout(item, n, kinds), urls = i => [String((item.lyCam || [])[i] || ''), String((item.lyGame || [])[i] || ''), String((item.lyGame2 || [])[i] || '')];
+    // Aufbau nur bei Strukturänderung. Größe und Position der Fenster werden getrennt gesetzt, damit Kamera- und Gameplay-Streams beim Verschieben nicht neu laden.
+    const px = v => (v * k) + 'px', pos = (e, r) => { e.style.left = px(r.x); e.style.top = px(r.y); e.style.width = px(r.w); e.style.height = px(r.h); };
+    const box = (get, css) => { const e = document.createElement('div'); e.style.cssText = 'position:absolute;box-sizing:border-box;' + (css || ''); ly.place.push(Q => pos(e, get(Q))); return e; };
+    const struct = JSON.stringify([n, kinds, item.lyCam, item.lyGame, item.lyGame2, item.lyDs, item.lyFrame, item.lyBg, item.lyDsSrc, item.lyCrop, item.lyLive, k, LY_EDITOR, item.color, item.fontFamily, item.pkN1, item.pkN2, item.name, item.pkGame, item.lyGName, item.pkAttempt, item.pkBadge, item.pkBadgeMax, item.pkCap, item.pkG, item.pkG2, item.pkB, item.pkB2, item.fontSize]);
     const en = item.pkLang === 'en', nms = pkNames(item, en), txt = item.color || '#ffffff', ff = "'" + (item.fontFamily || 'Lexend') + "', sans-serif", frame = item.lyFrame !== false, dark = item.lyBg === 'dark';
     const panelBg = 'background:rgba(14,16,24,.82);border-radius:' + px(12) + ';';
     if (ly.struct !== struct){
-      ly.struct = struct; ly.k = k; root.innerHTML = ''; ly.teams = []; ly.stats = []; root.style.fontFamily = ff; root.style.color = txt;
-      if (dark){ // Hintergrund mit Aussparungen (evenodd-Maske)
-        const holes = []; L.players.forEach(p => { p.screens.concat([p.cam]).forEach(r => holes.push(r)); });
-        const d = 'M0 0H' + 1920 * k + 'V' + 1080 * k + 'H0Z' + holes.map(r => 'M' + r.x * k + ' ' + r.y * k + 'h' + r.w * k + 'v' + r.h * k + 'h' + (-r.w * k) + 'Z').join('');
-        const bg = document.createElement('div'); bg.style.cssText = 'position:absolute;inset:0;background:#0e1018;clip-path:path(evenodd,"' + d + '");'; root.appendChild(bg);
+      ly.struct = struct; ly.geo = ''; ly.k = k; root.innerHTML = ''; ly.teams = []; ly.stats = []; ly.place = []; root.style.fontFamily = ff; root.style.color = txt; root.style.isolation = 'isolate';
+      if (dark){ // Hintergrund mit Aussparungen (Maske, damit sich Fenster auch überlappen dürfen)
+        const bg = document.createElement('div'), mid = 'lym_' + String(item.id).replace(/[^A-Za-z0-9_-]/g, ''); bg.style.cssText = 'position:absolute;inset:0;'; root.appendChild(bg);
+        ly.place.push(Q => {
+          let holes = ''; Q.players.forEach(p => { p.screens.concat([p.cam]).forEach(r => { holes += '<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" fill="#000"/>'; }); });
+          bg.innerHTML = '<svg viewBox="0 0 1920 1080" width="' + 1920 * k + '" height="' + 1080 * k + '" style="display:block"><mask id="' + mid + '" maskUnits="userSpaceOnUse" x="0" y="0" width="1920" height="1080"><rect width="1920" height="1080" fill="#fff"/>' + holes + '</mask><rect width="1920" height="1080" fill="#0e1018" mask="url(#' + mid + ')"/></svg>';
+        });
       }
       L.players.forEach((p, i) => {
         const col = LY_PCOL[i], u = urls(i), who = n > 1 ? nms[i] : '';
-        const slot = (r, label, url, extra) => {
-          const e = box(r, 'overflow:hidden;border-radius:' + px(10) + ';' + (frame ? 'outline:' + Math.max(1, 3 * k) + 'px solid ' + col + ';outline-offset:-' + Math.max(1, 3 * k) + 'px;' : '')); root.appendChild(e);
-          if (LY_EDITOR){ e.style.background = 'repeating-linear-gradient(45deg,rgba(60,70,95,.55),rgba(60,70,95,.55) ' + px(14) + ',rgba(70,82,110,.55) ' + px(14) + ',rgba(70,82,110,.55) ' + px(28) + ')'; e.style.display = 'flex'; e.style.alignItems = 'center'; e.style.justifyContent = 'center'; e.style.textAlign = 'center'; e.style.fontWeight = '700'; e.style.fontSize = Math.max(9, Math.min(r.h * 0.12, r.w * 0.09, 30) * k) + 'px'; e.style.lineHeight = '1.25'; e.innerHTML = '<div>' + pkEsc(label) + (who ? '<br>' + pkEsc(who) : '') + '<br><small style="opacity:.7;font-weight:500">' + r.w + '×' + r.h + (url ? ' · Link gesetzt' : '') + '</small></div>'; }
+        const gs = j => Q => Q.players[i].screens[j], gc = Q => Q.players[i].cam;
+        const slot = (get, label, url, z) => {
+          const e = box(get, 'overflow:hidden;z-index:' + z + ';border-radius:' + px(10) + ';' + (frame ? 'outline:' + Math.max(1, 3 * k) + 'px solid ' + col + ';outline-offset:-' + Math.max(1, 3 * k) + 'px;' : '')); root.appendChild(e);
+          if (LY_EDITOR){
+            e.style.background = 'repeating-linear-gradient(45deg,rgba(60,70,95,.55),rgba(60,70,95,.55) ' + px(14) + ',rgba(70,82,110,.55) ' + px(14) + ',rgba(70,82,110,.55) ' + px(28) + ')'; e.style.display = 'flex'; e.style.alignItems = 'center'; e.style.justifyContent = 'center'; e.style.textAlign = 'center'; e.style.fontWeight = '700'; e.style.lineHeight = '1.25';
+            const lab = document.createElement('div'); e.appendChild(lab);
+            ly.place.push(Q => { const r = get(Q); e.style.fontSize = Math.max(9, Math.min(r.h * 0.12, r.w * 0.09, 30) * k) + 'px'; lab.innerHTML = pkEsc(label) + (who ? '<br>' + pkEsc(who) : '') + '<br><small style="opacity:.7;font-weight:500">' + r.w + '×' + r.h + (url ? ' · Link gesetzt' : '') + '</small>'; });
+          }
           return e;
         };
         const live = !LY_EDITOR || !!item.lyLive, quiet = LY_EDITOR;
-        const ifr = (src, w, h, left, top) => { const f = document.createElement('iframe'); f.src = lyUrl(src, quiet); f.setAttribute('allow', 'autoplay; fullscreen'); f.setAttribute('scrolling', 'no'); f.style.cssText = 'position:absolute;border:0;left:' + left + 'px;top:' + top + 'px;width:' + w + 'px;height:' + h + 'px;background:transparent;pointer-events:none;'; return f; };
-        const put = (e, url, r, cr, reg) => { const f = lyFill(r.w * k, r.h * k, cr.sw * 1, cr.sh * 1, reg); const fr = ifr(url, f.w, f.h, f.left, f.top); e.appendChild(fr); if (LY_EDITOR){ const lab = e.firstChild; if (lab && lab.tagName === 'DIV') lab.style.display = 'none'; } };
+        // Stream ins Fenster setzen; fit(Fenster) liefert Lage und Größe des iframes
+        const ifr = (e, src, get, fit) => {
+          const f = document.createElement('iframe'); f.src = lyUrl(src, quiet); f.setAttribute('allow', 'autoplay; fullscreen'); f.setAttribute('scrolling', 'no'); f.style.cssText = 'position:absolute;border:0;background:transparent;pointer-events:none;';
+          ly.place.push(Q => { const v = fit(get(Q)); f.style.left = v.left + 'px'; f.style.top = v.top + 'px'; f.style.width = v.w + 'px'; f.style.height = v.h + 'px'; });
+          if (LY_EDITOR && e.firstChild) e.firstChild.style.display = 'none'; e.appendChild(f);
+        };
+        const put = (e, url, get, cr, reg) => ifr(e, url, get, r => lyFill(r.w * k, r.h * k, cr.sw, cr.sh, reg));
         if (p.kind === 'ds'){
-          const [t, b] = p.screens, mode = item.lyDsSrc === 'h' || item.lyDsSrc === 'two' ? item.lyDsSrc : 'v', nameT = 'Top-Screen', nameB = 'Bottom-Screen';
-          const et = slot(t, nameT, u[1]), eb = slot(b, nameB, mode === 'two' ? u[2] : u[1]), cr = lyCropOf(item, i, mode, 'ds');
+          const mode = item.lyDsSrc === 'h' || item.lyDsSrc === 'two' ? item.lyDsSrc : 'v', t = gs(0), b = gs(1);
+          const et = slot(t, 'Top-Screen', u[1], 1), eb = slot(b, 'Bottom-Screen', mode === 'two' ? u[2] : u[1], 1), cr = lyCropOf(item, i, mode, 'ds');
           if (live && u[1]){ // eine Quelle mit beiden Bildschirmen: je Fenster den passenden Ausschnitt zeigen
             if (mode === 'two'){ put(et, u[1], t, cr, { x: cr.x, y: cr.y, w: cr.w, h: cr.h }); if (u[2]) put(eb, u[2], b, cr, { x: cr.x, y: cr.y, w: cr.w, h: cr.h }); }
             else if (mode === 'h'){ put(et, u[1], t, cr, { x: cr.x, y: cr.y, w: cr.w / 2, h: cr.h }); put(eb, u[1], b, cr, { x: cr.x + cr.w / 2, y: cr.y, w: cr.w / 2, h: cr.h }); }
             else { put(et, u[1], t, cr, { x: cr.x, y: cr.y, w: cr.w, h: cr.h / 2 }); put(eb, u[1], b, cr, { x: cr.x, y: cr.y + cr.h / 2, w: cr.w, h: cr.h / 2 }); }
           } else if (live && mode === 'two' && u[2]) put(eb, u[2], b, cr, { x: cr.x, y: cr.y, w: cr.w, h: cr.h });
-        } else { const e = slot(p.screens[0], 'Gameplay', u[1]); if (live && u[1]){ const cr = lyCropOf(item, i, 'v', p.kind); put(e, u[1], p.screens[0], cr, { x: cr.x, y: cr.y, w: cr.w, h: cr.h }); } }
-        const ec = slot(p.cam, 'Kamera', u[0]); if (live && u[0]){ const f = ifr(u[0], p.cam.w * k, p.cam.h * k, 0, 0); ec.appendChild(f); if (LY_EDITOR && ec.firstChild && ec.firstChild !== f) ec.firstChild.style.display = 'none'; }
+        } else { const e = slot(gs(0), 'Gameplay', u[1], 1); if (live && u[1]){ const cr = lyCropOf(item, i, 'v', p.kind); put(e, u[1], gs(0), cr, { x: cr.x, y: cr.y, w: cr.w, h: cr.h }); } }
+        const ec = slot(gc, 'Kamera', u[0], 2); if (live && u[0]) ifr(ec, u[0], gc, r => ({ left: 0, top: 0, w: r.w * k, h: r.h * k }));
         // Run-Tracker (Orden, Versuch, Tode, Level-Cap) im gewohnten Design – gezeichnet vom normalen Tracker-Renderer
-        const ib = box(p.info, n > 1 ? 'border-left:' + px(5) + ' solid ' + col + ';border-radius:' + px(4) + ';' : ''); root.appendChild(ib);
-        ly.stats.push({ i, rec: { inner: ib, contentEl: null }, r: p.info });
+        const ib = box(Q => Q.players[i].info, 'z-index:3;' + (n > 1 ? 'border-left:' + px(5) + ' solid ' + col + ';border-radius:' + px(4) + ';' : '')); root.appendChild(ib);
+        ly.stats.push({ i, rec: { inner: ib, contentEl: null } });
         // Team-Fläche
-        root.appendChild(box(p.team, panelBg));
-        const tc = box({ x: p.team.x + 8, y: p.team.y + 6, w: p.team.w - 16, h: p.team.h - 12 }); root.appendChild(tc);
-        ly.teams.push({ i, cont: tc, r: { w: p.team.w - 16, h: p.team.h - 12 }, cols: p.cols, rec: { inner: tc, contentEl: null }, kind: p.kind });
+        root.appendChild(box(Q => Q.players[i].team, 'z-index:4;' + panelBg));
+        const tc = box(Q => { const t = Q.players[i].team; return { x: t.x + 8, y: t.y + 6, w: t.w - 16, h: t.h - 12 }; }, 'z-index:4;'); root.appendChild(tc);
+        ly.teams.push({ i, rec: { inner: tc, contentEl: null } });
       });
     }
+    { const geo = JSON.stringify(L); if (ly.geo !== geo){ ly.geo = geo; ly.place.forEach(f => f(L)); } }
+    ly.stats.forEach(t => { const p = L.players[t.i]; t.r = p.info; t.f = p.infoF; });
+    ly.teams.forEach(t => { const p = L.players[t.i]; t.r = { w: p.team.w - 16, h: p.team.h - 12 }; t.cols = p.cols; t.f = p.teamF; });
     // Team-Flächen aktualisieren (nutzen den normalen Tracker-Renderer mit eigenen Daten je Spieler)
     const order = soul ? lySoulOrder(item) : null;
     ly.stats.forEach(t => {
       const fake = Object.assign({}, item, { type: 'poke', pkView: 'stats', w: t.r.w, h: t.r.h, pkSoul: false, pkSrc: '', pkCard: true, pkCardOp: item.pkCardOp != null ? item.pkCardOp : 75, lyOn: false });
       fake.pkG = t.i ? item.pkG2 : item.pkG; delete fake.pkT2; delete fake.pkG2;
-      fake.fontSize = Math.max(14, Math.min(t.r.h * 0.3, 46));
+      fake.fontSize = Math.max(14, Math.min(t.r.h * 0.3, 46 * t.f));
       renderPokeEl(t.rec, fake, k);
     });
     ly.teams.forEach(t => {
       const fake = Object.assign({}, item, { type: 'poke', pkView: 'team', w: t.r.w, h: t.r.h, pkSoul: false, pkSrc: '', pkCols: t.cols, pkEmpty: !!soul, pkCard: true, pkCardOp: item.pkCardOp != null ? item.pkCardOp : 30, lyOn: false });
       fake.pkT = soul ? order[t.i] : item.pkT; fake.pkG = t.i ? item.pkG2 : item.pkG; delete fake.pkT2; delete fake.pkG2;
       if (item.pkLab == null || item.pkLab === '') fake.pkLab = 'nl';
-      fake.fontSize = Math.max(11, Math.min(t.r.h * 0.12, t.r.w / t.cols * 0.13, 22));
+      fake.fontSize = Math.max(11, Math.min(t.r.h * 0.12, t.r.w / t.cols * 0.13, 22 * t.f));
       renderPokeEl(t.rec, fake, k);
     });
   }
@@ -16467,7 +16521,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
     db.ref().update(mirrorObs(up)).catch(err => toast('Fehler: ' + err.message, 'var(--danger-2)'));
   }
   // Live-Modus: Position/Größe schon WÄHREND des Ziehens ans Overlay senden (gedrosselt, nur geänderte Felder)
-  const LIVE_KEYS = ['bAR', 'bAB', 'bAutoW', 'bManW', 'x', 'y', 'w', 'h', 'scale', 'fontSize', 'cropOffsetX', 'cropOffsetY', 'olyCrop'];
+  const LIVE_KEYS = ['bAR', 'bAB', 'bAutoW', 'bManW', 'x', 'y', 'w', 'h', 'scale', 'fontSize', 'cropOffsetX', 'cropOffsetY', 'olyCrop', 'lyPos'];
   let livePushAt = 0, livePushT = null;
   function livePush(items){
     if (!liveMode) return;
@@ -17104,7 +17158,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
   byId('lhSend').addEventListener('click', () => doSave('✔ Gesendet'));
   byId('lhLive').addEventListener('click', () => { const t = byId('liveToggle'); t.checked = true; t.dispatchEvent(new Event('change', { bubbles: true })); });
   // Overlay-Version: Die laufenden Overlays melden sich unter ovstat/<Schlüssel>; hier wird mit der erwarteten Version verglichen.
-  const OVERLAY_EXPECTED = '2026-12-23-2040'; // = OVERLAY_BUILD in overlay.html (bei jeder Overlay-Änderung mit hochzählen)
+  const OVERLAY_EXPECTED = '2026-12-24-0010'; // = OVERLAY_BUILD in overlay.html (bei jeder Overlay-Änderung mit hochzählen)
   const OVS = { key: '', ref: null, data: {} };
   function ovsRender(){
     const bt = byId('ovStat'); if (!bt) return; const now = Date.now(), inst = Object.values(OVS.data || {}).filter(x => x && now - (x.t || 0) < 150000), old = inst.filter(x => String(x.b || '') < OVERLAY_EXPECTED), n = inst.length;
@@ -18249,7 +18303,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
   document.addEventListener('click', e => { if (e.target.closest('#runsBtn')) runsOpen(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('runsBackdrop') && !e.target.closest('#runsBackdrop')) runsClose(); });
 
-  const a2HTML = "<div id=\"app2\">\n  <header id=\"a2Head\">\n    <div class=\"a2-logo\"><span class=\"a2-ball\"></span>Nuzlocke</div>\n    <button class=\"a2-btn sm\" id=\"a2Back\" type=\"button\" style=\"display:none\">\u2039 Alle Runs</button>\n    <div class=\"a2-sp\"></div>\n    <span class=\"a2-user\" id=\"a2User\"></span>\n    <button class=\"a2-btn sm\" id=\"a2Theme\" type=\"button\" title=\"Hell / Dunkel umschalten\">Hell</button>\n    <button class=\"a2-btn sm\" id=\"a2Out\" type=\"button\">Abmelden</button>\n  </header>\n  <section id=\"a2Home\"></section>\n  <section id=\"a2Run\">\n    <div id=\"a2Bar\"></div>\n    <div id=\"a2Top\">\n      <div class=\"a2-panel\" id=\"a2PrevP\"><h3>Dein Overlay <small>1920 \u00d7 1080, f\u00fcllt sich automatisch mit den Daten dieses Runs</small></h3><div id=\"a2Prev\"></div></div>\n      <aside>\n        <div class=\"a2-seg\" id=\"a2Tabs\"><button type=\"button\" class=\"on\" data-tab=\"cam\">Kamera &amp; Gameplay</button><button type=\"button\" data-tab=\"look\">Darstellung</button></div>\n        <div class=\"a2-panel\" id=\"a2Lay\"><div id=\"a2LayBody\"></div></div>\n        <div class=\"a2-panel\" id=\"a2Props\" style=\"display:none\"><div class=\"a2-seg sm\" id=\"a2Sub\"><button type=\"button\" class=\"on\" data-sub=\"team\">Team</button><button type=\"button\" data-sub=\"stats\">Tracker (Orden, Versuch \u2026)</button></div></div>\n      </aside>\n    </div>\n    <div id=\"a2Grid\">\n      <div id=\"a2Main\"></div>\n\n    </div>\n  </section>\n</div>\n";
+  const a2HTML = "<div id=\"app2\">\n  <header id=\"a2Head\">\n    <div class=\"a2-logo\"><span class=\"a2-ball\"></span>Nuzlocke</div>\n    <button class=\"a2-btn sm\" id=\"a2Back\" type=\"button\" style=\"display:none\">\u2039 Alle Runs</button>\n    <div class=\"a2-sp\"></div>\n    <span class=\"a2-user\" id=\"a2User\"></span>\n    <button class=\"a2-btn sm\" id=\"a2Theme\" type=\"button\" title=\"Hell / Dunkel umschalten\">Hell</button>\n    <button class=\"a2-btn sm\" id=\"a2Out\" type=\"button\">Abmelden</button>\n  </header>\n  <section id=\"a2Home\"></section>\n  <section id=\"a2Run\">\n    <div id=\"a2Bar\"></div>\n    <div id=\"a2Top\">\n      <div class=\"a2-panel\" id=\"a2PrevP\"><h3>Dein Overlay <small>1920 \u00d7 1080, f\u00fcllt sich automatisch mit den Daten dieses Runs</small></h3><div id=\"lyBar\"><span>Fenster anklicken und ziehen. An den Ecken \u00e4nderst du die Gr\u00f6\u00dfe, an den Kanten nur eine Seite.</span><button type=\"button\" class=\"a2-btn sm\" data-lyb=\"undo\" title=\"Letzte \u00c4nderung an der Anordnung zur\u00fccknehmen (Strg+Z)\">R\u00fcckg\u00e4ngig</button><button type=\"button\" class=\"a2-btn sm\" data-lyb=\"reset\" title=\"Alle Fenster an ihren Standardplatz setzen\">Standard-Anordnung</button></div><div id=\"a2Prev\"></div></div>\n      <aside>\n        <div class=\"a2-seg\" id=\"a2Tabs\"><button type=\"button\" class=\"on\" data-tab=\"cam\">Kamera &amp; Gameplay</button><button type=\"button\" data-tab=\"look\">Darstellung</button></div>\n        <div class=\"a2-panel\" id=\"a2Lay\"><div id=\"a2LayBody\"></div></div>\n        <div class=\"a2-panel\" id=\"a2Props\" style=\"display:none\"><div class=\"a2-seg sm\" id=\"a2Sub\"><button type=\"button\" class=\"on\" data-sub=\"team\">Team</button><button type=\"button\" data-sub=\"stats\">Tracker (Orden, Versuch \u2026)</button></div></div>\n      </aside>\n    </div>\n    <div id=\"a2Grid\">\n      <div id=\"a2Main\"></div>\n\n    </div>\n  </section>\n</div>\n";
   // ===================== Nuzlocke-Tracker: eigene Oberfläche (Run-Übersicht + Run-Ansicht) =====================
   const V2 = { on: false, view: 'home', id: null, filter: 'active', del: null, sig: '' };
   const GCOL = { rb:'#c0392b', gs:'#b8902b', rse:'#a83a4a', em:'#2a8a5c', frlg:'#d2552b', hgss:'#8a7a1f', dpp:'#5a78b5', pt:'#5b6b86', bw:'#444b5c', b2w2:'#3a6ea8', xy:'#2c6fb6', oras:'#b53a3a', sm:'#d98a1f', usum:'#7a4aa8', lgpe:'#b8921f', swsh:'#2e86c1', la:'#6b5b45', sv:'#7a2fa0' };
@@ -18342,6 +18396,111 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
       if (key){ it.pkGame = key; try { pkAutoCap(it, true); } catch (er){} }
       m.remove(); scheduleSave(); renderAll(); v2Show('run', it.id);
     });
+  }
+
+  // ===================== Fenster-Editor: Gameplay, Kamera, Team und Tracker in der Vorschau verschieben und skalieren =====================
+  const LYED = { sel: null, drag: null, undo: {} };
+  const lyEdKinds = it => { const n = it.pkSoul ? 2 : 1, k = []; for (let i = 0; i < n; i++) k.push(lyKindOf(it, i)); return k; };
+  function lyEdWins(it){ // alle Fenster des aktuellen Layouts: Schlüssel, Name, Rechteck, z = Stapelreihenfolge wie im Overlay, ratio = Ecken halten das Seitenverhältnis
+    const kinds = lyEdKinds(it), n = kinds.length, L = lyLayout(it, n, kinds), nm = pkNames(it, false), out = [];
+    L.players.forEach((p, i) => {
+      const add = (win, name, r, z, ratio) => out.push({ key: lyKey(n, i, p.kind, win), name: name + (n > 1 ? ' · ' + nm[i] : ''), r, z, ratio });
+      p.screens.forEach((r, j) => add('s' + j, p.kind === 'ds' ? (j ? 'Bottom-Screen' : 'Top-Screen') : 'Gameplay', r, 1, true));
+      add('cam', 'Kamera', p.cam, 2, true); add('info', 'Run-Tracker', p.info, 3, false); add('team', 'Team', p.team, 4, false);
+    });
+    return out;
+  }
+  const lyEdFull = it => it.x === 0 && it.y === 0 && it.w === 1920 && it.h === 1080;
+  function lyEdSet(it, key, r){ it.lyPos = Object.assign({}, it.lyPos || {}, { [key]: { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) } }); renderCanvas(); livePush([it]); }
+  function lyEdRemember(it, prev){ const u = LYED.undo[it.id] || (LYED.undo[it.id] = []); u.push(prev || null); if (u.length > 50) u.shift(); }
+  function lyEdRestore(it, prev){ if (prev && Object.keys(prev).length) it.lyPos = prev; else delete it.lyPos; }
+  function lyEdUndo(it){ const u = LYED.undo[it.id]; if (LYED.drag || !u || !u.length) return; lyEdRestore(it, u.pop()); renderCanvas(); scheduleSave(); }
+  function lyEdReset(it){
+    const keys = lyEdWins(it).map(w => w.key), prev = it.lyPos, next = Object.assign({}, prev || {}); let ch = !lyEdFull(it);
+    keys.forEach(q => { if (next[q]){ delete next[q]; ch = true; } }); if (!ch || LYED.drag) return;
+    lyEdRemember(it, prev); lyEdRestore(it, next); it.x = 0; it.y = 0; it.w = 1920; it.h = 1080; LYED.sel = null; renderCanvas(); scheduleSave();
+  }
+  function lyEdSync(item, rec){
+    if (!rec) return; const other = V2.on && V2.view === 'run' && item.id !== V2.id, on = V2.on && !!item.lyOn && !other; rec.el.classList.toggle('ly-ed', on); rec.el.classList.toggle('ly-other', other); // andere Runs nicht durchscheinen lassen
+    if (item.id === V2.id){ const bar = a2('lyBar'); if (bar){ bar.style.display = on ? '' : 'none';
+      const u = LYED.undo[item.id], pos = item.lyPos || {}; bar.querySelector('[data-lyb=undo]').disabled = !(u && u.length); bar.querySelector('[data-lyb=reset]').disabled = !on || (lyEdFull(item) && !lyEdWins(item).some(w => pos[w.key])); } }
+    if (!on){ if (rec.lyed){ rec.lyed.remove(); rec.lyed = null; } return; }
+    const wins = lyEdWins(item), sig = wins.map(w => w.key).join('|'); let root = rec.lyed;
+    if (!root){
+      root = rec.lyed = document.createElement('div'); root.className = 'lyed'; rec.el.appendChild(root);
+      ['mousedown', 'dblclick'].forEach(t => root.addEventListener(t, e => { if (e.button !== 1) e.stopPropagation(); })); // das Overlay als Ganzes bleibt stehen
+      root.addEventListener('pointerdown', e => lyEdDown(e, item.id, root));
+      root.addEventListener('focusin', e => { const w = e.target.closest('.lyw'); if (w && LYED.sel !== w.dataset.k){ LYED.sel = w.dataset.k; lyEdMark(root); } });
+    }
+    if (root._sig !== sig){
+      root._sig = sig; root.innerHTML = wins.map(w => '<div class="lyw" tabindex="0" role="group" data-k="' + w.key + '" style="z-index:' + w.z + '"><div class="lyw-t"></div>' + ['n', 's', 'e', 'w', 'nw', 'ne', 'sw', 'se'].map(d => '<i class="lyh ' + d + '" data-d="' + d + '"></i>').join('') + '</div>').join('');
+    }
+    wins.forEach((w, i) => { const e = root.children[i], s = e.style; s.left = w.r.x * SCALE + 'px'; s.top = w.r.y * SCALE + 'px'; s.width = w.r.w * SCALE + 'px'; s.height = w.r.h * SCALE + 'px';
+      const t = w.name + ' · ' + w.r.w + ' × ' + w.r.h; if (e._t !== t){ e._t = t; e.firstChild.textContent = t; e.setAttribute('aria-label', t + ', mit den Pfeiltasten verschieben'); } });
+    lyEdMark(root);
+  }
+  function lyEdMark(root){ root.querySelectorAll('.lyw').forEach(e => e.classList.toggle('sel', e.dataset.k === LYED.sel)); }
+  function lyEdGuides(root, gx, gy){
+    root.querySelectorAll('.lyg').forEach(g => g.remove());
+    const add = css => { const g = document.createElement('div'); g.className = 'lyg'; g.style.cssText = css; root.appendChild(g); };
+    if (gx != null) add('top:0;bottom:0;width:1px;left:' + gx * SCALE + 'px'); if (gy != null) add('left:0;right:0;height:1px;top:' + gy * SCALE + 'px');
+  }
+  function lyEdDown(e, id, root){
+    const it = overlays[id], el = e.target.closest('.lyw'); if (!it || LYED.drag || e.button !== 0) return;
+    if (!el){ LYED.sel = null; lyEdMark(root); if (document.activeElement && root.contains(document.activeElement)) document.activeElement.blur(); return; }
+    e.preventDefault(); el.focus({ preventScroll: true }); LYED.sel = el.dataset.k; lyEdMark(root);
+    const wins = lyEdWins(it), me = wins.find(w => w.key === el.dataset.k); if (!me) return;
+    const dir = (e.target.closest('.lyh') || { dataset: {} }).dataset.d || '', r0 = me.r, prev = it.lyPos, sx = e.clientX, sy = e.clientY, sc = SCALE, others = wins.filter(w => w !== me).map(w => w.r);
+    // Einrastlinien: Bildrand, 24px-Rand, Mitte sowie Kanten der anderen Fenster (bündig oder mit 24px Abstand)
+    const lines = (size, a, b) => { const o = [0, 24, size / 2, size - 24, size]; others.forEach(r => o.push(r[a], r[a] + r[b], r[a] - 24, r[a] + r[b] + 24)); return o; };
+    const X = lines(1920, 'x', 'w'), Y = lines(1080, 'y', 'h'), tol = 7 / sc;
+    const near = (v, arr) => { let b = null; arr.forEach(q => { if (Math.abs(q - v) <= tol && (b == null || Math.abs(q - v) < Math.abs(b - v))) b = q; }); return b; };
+    const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+    function move(dx, dy, snap){
+      const axis = (p, len, size, arr) => { p = cl(p, 0, size - len); if (!snap) return [p, null]; let best = null; [0, len / 2, len].forEach(o => { const q = near(p + o, o === len / 2 ? [size / 2] : arr); if (q != null && q - o >= 0 && q - o + len <= size && (!best || Math.abs(q - o - p) < Math.abs(best[0] - p))) best = [q - o, q]; }); return best || [p, null]; };
+      const [x, gx] = axis(r0.x + dx, r0.w, 1920, X), [y, gy] = axis(r0.y + dy, r0.h, 1080, Y); return { r: { x, y, w: r0.w, h: r0.h }, gx, gy };
+    }
+    function size(dx, dy, snap, lock){
+      const E = dir.includes('e'), W = dir.includes('w'), S = dir.includes('s'), N = dir.includes('n'), R0 = r0.x + r0.w, B0 = r0.y + r0.h; let gx = null, gy = null;
+      if (lock && dir.length === 2){ // Seitenverhältnis halten, gegenüberliegende Ecke bleibt stehen
+        const fx = (E ? dx : -dx) / r0.w, fy = (S ? dy : -dy) / r0.h, max = Math.min((E ? 1920 - r0.x : R0) / r0.w, (S ? 1080 - r0.y : B0) / r0.h), min = Math.min(1, Math.max(LY_MIN / r0.w, LY_MIN / r0.h));
+        let f = cl(1 + (Math.abs(fx) > Math.abs(fy) ? fx : fy), min, max);
+        if (snap){
+          const qx = near(E ? r0.x + r0.w * f : R0 - r0.w * f, X), qy = near(S ? r0.y + r0.h * f : B0 - r0.h * f, Y);
+          const f1 = qx == null ? null : (E ? qx - r0.x : R0 - qx) / r0.w, f2 = qy == null ? null : (S ? qy - r0.y : B0 - qy) / r0.h, ok = v => v != null && v >= min && v <= max;
+          if (ok(f1) && (!ok(f2) || Math.abs(f1 - f) <= Math.abs(f2 - f))){ f = f1; gx = qx; } else if (ok(f2)){ f = f2; gy = qy; }
+        }
+        const w = Math.round(r0.w * f), h = Math.round(r0.h * f); return { r: { x: E ? r0.x : R0 - w, y: S ? r0.y : B0 - h, w, h }, gx, gy };
+      }
+      let x1 = r0.x, x2 = R0, y1 = r0.y, y2 = B0; const sn = (v, arr, a, b) => { v = cl(v, a, b); const q = snap ? near(v, arr) : null; return q != null && q >= a && q <= b ? [q, q] : [v, null]; };
+      if (E) [x2, gx] = sn(R0 + dx, X, x1 + LY_MIN, 1920); if (W) [x1, gx] = sn(r0.x + dx, X, 0, x2 - LY_MIN);
+      if (S) [y2, gy] = sn(B0 + dy, Y, y1 + LY_MIN, 1080); if (N) [y1, gy] = sn(r0.y + dy, Y, 0, y2 - LY_MIN);
+      return { r: { x: x1, y: y1, w: x2 - x1, h: y2 - y1 }, gx, gy };
+    }
+    let moved = false; LYED.drag = me.key;
+    const onMove = ev => {
+      if (ev.pointerId !== e.pointerId) return; const dx = (ev.clientX - sx) / sc, dy = (ev.clientY - sy) / sc; if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 3) return; moved = true;
+      const cur = overlays[id]; if (!cur) return; const o = dir ? size(dx, dy, !ev.altKey, me.ratio !== ev.shiftKey) : move(dx, dy, !ev.altKey);
+      lyEdSet(cur, me.key, o.r); const rc = canvasEls[id]; if (rc && rc.lyed) lyEdGuides(rc.lyed, o.gx, o.gy);
+    };
+    const end = (ev, cancel) => {
+      if (ev.pointerId != null && ev.pointerId !== e.pointerId) return;
+      window.removeEventListener('pointermove', onMove, true); window.removeEventListener('pointerup', end, true); window.removeEventListener('pointercancel', stop, true); window.removeEventListener('keydown', esc, true); LYED.drag = null;
+      const rc = canvasEls[id], cur = overlays[id]; if (rc && rc.lyed) lyEdGuides(rc.lyed); if (!moved || !cur) return;
+      if (cancel === true) lyEdRestore(cur, prev); else lyEdRemember(cur, prev);
+      renderCanvas(); scheduleSave();
+    };
+    const stop = ev => end(ev, true), esc = ev => { if (ev.key === 'Escape'){ ev.preventDefault(); ev.stopImmediatePropagation(); end({}, true); } };
+    window.addEventListener('pointermove', onMove, true); window.addEventListener('pointerup', end, true); window.addEventListener('pointercancel', stop, true); window.addEventListener('keydown', esc, true);
+  }
+  let lyKeyAt = 0, lyKeyId = '';
+  function lyEdKey(e){ // Pfeiltasten: 1px, mit Umschalt 10px; Strg+Z nimmt die letzte Änderung an der Anordnung zurück
+    const it = overlays[V2.id], w = document.activeElement && document.activeElement.closest('.lyw'); if (!it || !w || !it.lyOn || LYED.drag) return false;
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z'){ lyEdUndo(it); return true; }
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d || e.ctrlKey || e.metaKey || e.altKey) return false;
+    const me = lyEdWins(it).find(q => q.key === w.dataset.k); if (!me) return false; const st = e.shiftKey ? 10 : 1, now = Date.now(), tag = it.id + me.key;
+    if (now - lyKeyAt > 800 || lyKeyId !== tag) lyEdRemember(it, it.lyPos); lyKeyAt = now; lyKeyId = tag;
+    lyEdSet(it, me.key, { x: Math.max(0, Math.min(1920 - me.r.w, me.r.x + d[0] * st)), y: Math.max(0, Math.min(1080 - me.r.h, me.r.y + d[1] * st)), w: me.r.w, h: me.r.h }); scheduleSave(); return true;
   }
 
   // ---- Stream-Layout-Einstellungen in der Run-Ansicht ----
@@ -18441,6 +18600,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
       if (b.dataset.bar === 'obs') a2CopyUrl(it);
     });
     a2('a2Tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; a2Tab(b.dataset.tab); });
+    a2('lyBar').addEventListener('click', e => { const b = e.target.closest('[data-lyb]'), it = overlays[V2.id]; if (!b || !it) return; if (b.dataset.lyb === 'undo') lyEdUndo(it); else lyEdReset(it); });
     a2('a2Sub').addEventListener('click', e => { const b = e.target.closest('[data-sub]'); const it = overlays[V2.id]; if (!b || !it) return; it.pkView = b.dataset.sub; V2.sub = b.dataset.sub; a2SubSync(); renderAll(); });
     a2('a2LayBody').addEventListener('click', e => { const b = e.target.closest('[data-ly]'); const it = overlays[V2.id]; if (b && it) a2LayClick(it, b); });
     a2('a2LayBody').addEventListener('change', e => { const it = overlays[V2.id]; if (it) a2LayChange(it, e.target); });
@@ -18449,6 +18609,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
     // Tastaturkürzel des alten Editors (Entf löscht die Auswahl …) abschalten, solange keine Eingabe aktiv ist
     window.addEventListener('keydown', e => {
       if (!V2.on || e.target.closest('input,textarea,select,[contenteditable]')) return;
+      if (lyEdKey(e)){ e.preventDefault(); e.stopImmediatePropagation(); return; }
       if (e.key === 'Delete' || e.key === 'Backspace' || ((e.ctrlKey || e.metaKey) && /^[dax]$/i.test(e.key)) || /^Arrow/.test(e.key)) e.stopImmediatePropagation();
     }, true);
     const _ra = renderAll; renderAll = function(){ _ra.apply(this, arguments); try { v2Sync(); } catch (e){} };
