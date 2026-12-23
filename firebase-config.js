@@ -9,6 +9,6 @@ window.FIREBASE_CONFIG = {
   storageBucket: "nuzlocke-tracker-c9e28.firebasestorage.app",
   messagingSenderId: "844678107708",
   appId: "1:844678107708:web:137ed324a0f89012896939",
-  measurementId: "G-0KNP6W2VYC"
+  measurementId: "G-0KNP6W2VYC",
   allowSignup: true
 };
