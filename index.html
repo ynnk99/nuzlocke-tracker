@@ -1121,6 +1121,93 @@ button.pill:hover{ background:var(--glass-2); }
 .wa-lnk[disabled]{ opacity:.35; text-decoration:none; cursor:default; }
 
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style id="v2-style">
+/* ===== Nuzlocke-Tracker: eigene Oberfläche (Farben über data-theme, wie der Rest der Seite) ===== */
+:root{ --bg:#eceff5; --stage:#e3e7ef; --panel:#ffffff; --panel-2:#f4f6fb; --border:#d8dce6; --border-bright:#c3c9d8; --text:#1c2030; --muted:#667087; --accent:#2c47d6; --accent-2:#2c47d6; --sel:#2c47d6; --sel-bg:rgba(44,71,214,.12); --success:#2a9d62; --success-2:#1f8a52; --danger:#c4302b; --danger-2:#c4302b; --head:#1c2030; }
+:root[data-theme="dark"]{ --bg:#12141c; --stage:#0d0f15; --panel:#1b1e29; --panel-2:#222635; --border:#2c3142; --border-bright:#3a4157; --text:#e8ebf4; --muted:#8e97ae; --accent:#6f86ff; --accent-2:#8fa0ff; --sel:#6f86ff; --sel-bg:rgba(111,134,255,.2); --success:#46c585; --success-2:#46c585; --danger:#ff6a63; --danger-2:#ff6a63; --head:#0b0d13; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#12141c; --stage:#0d0f15; --panel:#1b1e29; --panel-2:#222635; --border:#2c3142; --border-bright:#3a4157; --text:#e8ebf4; --muted:#8e97ae; --accent:#6f86ff; --accent-2:#8fa0ff; --sel:#6f86ff; --sel-bg:rgba(111,134,255,.2); --success:#46c585; --success-2:#46c585; --danger:#ff6a63; --danger-2:#ff6a63; --head:#0b0d13; } }
+body.v2{ display:block; background:var(--bg); }
+body.v2 #main, body.v2 #panel{ display:none !important; }
+body.v2 #status{ position:fixed; left:50%; bottom:28px; z-index:900; }
+#app2{ display:none; }
+body.v2 #app2{ display:block; position:fixed; inset:0; overflow:auto; background:var(--bg); color:var(--text); font-family:'Inter',system-ui,sans-serif; z-index:5; }
+#a2Head{ position:sticky; top:0; z-index:20; height:62px; background:var(--head); color:#fff; display:flex; align-items:center; gap:14px; padding:0 28px; }
+.a2-logo{ font:800 20px/1 'Bricolage Grotesque','Inter',sans-serif; letter-spacing:-.02em; display:flex; align-items:center; gap:10px; }
+.a2-ball{ width:22px; height:22px; border-radius:50%; background:linear-gradient(#e5483f 46%,#fff 46% 54%,#f4f4f4 54%); border:2px solid #fff; position:relative; flex:none; }
+.a2-ball:after{ content:""; position:absolute; left:5px; top:5px; width:8px; height:8px; border-radius:50%; background:#fff; border:2px solid #1c2030; }
+.a2-sp{ flex:1; } .a2-user{ font-size:13px; opacity:.8; }
+.a2-btn{ width:auto; flex:none; border:1px solid var(--border); background:var(--panel); color:var(--text); border-radius:9px; padding:9px 14px; font:600 14px/1 'Inter',sans-serif; cursor:pointer; white-space:nowrap; }
+.a2-btn:hover{ border-color:var(--border-bright); background:var(--panel-2); }
+.a2-btn.p{ background:var(--accent); border-color:var(--accent); color:#fff; } .a2-btn.p:hover{ filter:brightness(1.08); }
+.a2-btn.sm{ padding:7px 11px; font-size:13px; }
+.a2-btn.danger{ color:var(--danger-2); }
+.a2-btn:focus-visible, .a2-pip:focus-visible, .a2-card:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+#a2Head .a2-btn{ background:transparent; color:#fff; border-color:#ffffff44; } #a2Head .a2-btn:hover{ background:#ffffff18; }
+#a2Home{ padding:30px 40px 60px; max-width:1500px; margin:0 auto; }
+.a2-title{ font:800 30px/1.1 'Bricolage Grotesque','Inter',sans-serif; letter-spacing:-.02em; margin:0; }
+.a2-sub{ color:var(--muted); margin-top:6px; font-size:14px; }
+.a2-row{ display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+.a2-shelf{ display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:24px; margin-top:24px; }
+.a2-card{ background:var(--panel); border:1px solid var(--border); border-radius:6px 6px 14px 14px; position:relative; padding-bottom:14px; cursor:pointer; display:flex; flex-direction:column; }
+.a2-card:hover{ border-color:var(--c); }
+.a2-card .a2-top{ height:34px; border-radius:5px 5px 0 0; background:var(--c); display:flex; align-items:center; justify-content:space-between; padding:0 12px; color:#fff; font-weight:700; font-size:12.5px; }
+.a2-card .a2-notch{ position:absolute; left:50%; bottom:-1px; width:64px; height:9px; margin-left:-32px; background:var(--bg); border:1px solid var(--border); border-bottom:0; border-radius:8px 8px 0 0; }
+.a2-card.arch{ opacity:.8; }
+.a2-label{ margin:14px 14px 10px; border:2px solid var(--c); border-radius:6px; padding:11px 12px 9px; background:var(--panel-2); }
+.a2-label b{ display:block; font:700 17px/1.25 'Bricolage Grotesque','Inter',sans-serif; letter-spacing:-.01em; word-break:break-word; }
+.a2-label small{ color:var(--muted); font-size:12.5px; }
+.a2-pips{ display:flex; gap:5px; margin:8px 0 3px; flex-wrap:wrap; }
+.a2-pip{ width:14px; height:14px; border-radius:50%; border:2px solid var(--c); background:transparent; padding:0; flex:none; }
+.a2-pip.on{ background:var(--c); }
+.a2-pips.many .a2-pip{ width:11px; height:11px; border-width:2px; }
+.a2-pips.many{ gap:4px; }
+.a2-team{ display:flex; gap:6px; margin:0 14px 10px; }
+.a2-mon{ width:38px; height:38px; border-radius:9px; background:var(--panel-2); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:11px; font-weight:700; color:var(--muted); }
+.a2-mon img{ width:100%; height:100%; object-fit:contain; image-rendering:pixelated; }
+.a2-mon.free{ border-style:dashed; background:transparent; }
+.a2-stats{ display:flex; gap:14px; margin:0 16px 12px; font-size:13px; color:var(--muted); }
+.a2-stats b{ color:var(--text); }
+.a2-acts{ display:flex; gap:6px; margin:auto 14px 8px; flex-wrap:wrap; }
+.a2-live{ display:inline-flex; align-items:center; gap:6px; }
+.a2-led{ width:9px; height:9px; border-radius:50%; background:#6bd48a; box-shadow:0 0 0 3px #6bd48a55; display:inline-block; }
+.a2-empty{ border:2px dashed var(--border-bright); border-radius:6px 6px 14px 14px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:var(--muted); min-height:300px; font-weight:600; background:transparent; cursor:pointer; font-family:inherit; font-size:15px; }
+.a2-empty:hover{ border-color:var(--accent); color:var(--text); }
+.a2-empty i{ font-style:normal; font-size:36px; line-height:1; color:var(--accent); }
+.a2-tabs2{ display:flex; gap:6px; }
+/* Run-Ansicht */
+#a2Run{ display:none; }
+#a2Bar{ min-height:76px; background:var(--panel); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:22px; padding:10px 28px; flex-wrap:wrap; }
+#a2Bar .a2-name{ font:800 21px/1.2 'Bricolage Grotesque','Inter',sans-serif; letter-spacing:-.01em; background:transparent; border:1px solid transparent; border-radius:8px; padding:2px 6px; margin-left:-6px; color:var(--text); width:min(300px,60vw); }
+#a2Bar .a2-name:hover, #a2Bar .a2-name:focus{ border-color:var(--border-bright); outline:none; }
+#a2Bar .a2-gsub{ color:var(--muted); font-size:13px; }
+.a2-cap{ text-align:right; } .a2-cap span{ display:block; font-size:12px; color:var(--muted); } .a2-cap b{ font:800 24px/1 'Bricolage Grotesque','Inter',sans-serif; }
+.a2-chip{ display:inline-flex; gap:7px; align-items:center; font-size:13px; border:1px solid var(--border); border-radius:99px; padding:5px 11px; background:var(--panel); color:var(--muted); white-space:nowrap; }
+.a2-chip .a2-led{ background:#aab0c0; box-shadow:none; } .a2-chip.ok .a2-led{ background:#6bd48a; box-shadow:0 0 0 3px #6bd48a55; }
+#a2Grid{ display:grid; grid-template-columns:minmax(0,1fr) 400px; gap:24px; padding:24px 28px 50px; align-items:start; }
+#a2Main{ min-width:0; }
+#a2Side{ display:flex; flex-direction:column; gap:18px; position:sticky; top:86px; max-height:calc(100vh - 110px); overflow:auto; }
+.a2-panel{ background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:16px; }
+.a2-panel h3{ margin:0 0 10px; font:700 16px/1.2 'Bricolage Grotesque','Inter',sans-serif; }
+#a2Prev{ aspect-ratio:16/9; position:relative; overflow:hidden; border-radius:8px; border:1px solid var(--border); background:repeating-conic-gradient(rgba(128,128,140,.25) 0 25%,rgba(128,128,140,.12) 0 50%) 0 0/16px 16px; }
+#a2Prev #canvasScroll{ position:absolute; inset:0; padding:0; overflow:hidden; }
+body.v2 #a2Props #propsSection{ display:block; height:auto; max-height:none; flex:none; border:0; padding:0; background:transparent; overflow:visible; }
+body.v2 #a2Props #propsBody{ padding:0; }
+body.v2 #a2Props [data-pkopen]{ display:none; }
+/* Tracker-Fenster eingebettet */
+#pkBackdrop.inline{ position:static; inset:auto; display:block; background:none; padding:0; -webkit-backdrop-filter:none; backdrop-filter:none; z-index:auto; opacity:1; }
+#pkBackdrop.inline .modal-panel{ background:var(--panel); width:auto !important; max-width:none !important; box-shadow:none; border:1px solid var(--border); border-radius:12px; max-height:none; }
+#pkBackdrop.inline .modal-head [data-close]{ display:none; }
+#pkBackdrop.inline .modal-body{ max-height:none; }
+#pkBackdrop.inline .pkm{ grid-template-columns:236px minmax(0,1.15fr) minmax(0,1fr); }
+.a2-seg button{ width:auto; }
+#a2Dlg label.f{ display:block; font-size:12.5px; color:var(--muted); margin:12px 0 5px; }
+#a2Dlg input[type=text], #a2Dlg select{ width:100%; }
+.a2-seg{ display:flex; gap:6px; } .a2-seg button{ flex:1; }
+.a2-seg button.on{ background:var(--accent); border-color:var(--accent); color:#fff; }
+@media (max-width:1100px){ #a2Grid{ grid-template-columns:1fr; } #a2Side{ position:static; max-height:none; } #a2Home{ padding:22px 16px 40px; } #a2Bar{ padding:10px 16px; } #a2Head{ padding:0 16px; } }
+</style>
+
 <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Cardo:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Kalam:wght@400;700&family=Special+Elite&display=swap" rel="stylesheet">
@@ -5053,7 +5140,9 @@ button.pill:hover{ background:var(--glass-2); }
   // ---- Spiele-Tabelle: Orden-Anzahl und Level-Caps pro Spiel (einmal einstellen, pro Streamer gespeichert in meta/pkGames) ----
   let PK_GT = {}, PK_GL = {}, PK_OWN = {}, PK_GLR = false;
   // Global (config/pkGames, vom Admin gepflegt, gilt für alle Streamer); eigene Einträge (meta/pkGames) überschreiben je Spiel – für Nicht-Admins.
-  function pkGMerge(){ PK_GT = Object.assign({}, PK_GL, PK_OWN); }
+  let PK_DEF = {}; // mitgelieferte Standardwerte (pkgames-defaults.json): Orden, Level-Caps, Routen
+  function pkGMerge(){ PK_GT = Object.assign({}, PK_DEF, PK_GL, PK_OWN); }
+  try { fetch('pkgames-defaults.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(j => { if (j && typeof j === 'object' && !Array.isArray(j)){ PK_DEF = j; pkGMerge(); try { renderAll(); } catch (e){} } }).catch(() => {}); } catch (e){}
   // Einmalig: Hat der Admin noch nichts Globales, werden seine bisher pro Streamer gespeicherten Caps nach global übernommen.
   function pkGMigrate(){ if (!isAdmin || !PK_GLR || Object.keys(PK_GL).length || !Object.keys(PK_OWN).length) return; const o = PK_OWN; PK_GL = Object.assign({}, o); PK_OWN = {}; try { db.ref('config/pkGames').update(o).then(() => R('meta/pkGames').set(null)).catch(err => toast('⚠️ ' + err.message)); } catch (e){} pkGMerge(); }
   const pkGPath = k => isAdmin ? 'config/pkGames/' + k : 'streamers/' + currentSid + '/meta/pkGames/' + k;
@@ -16567,7 +16656,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
     box.innerHTML = '<div class="props-title">' + ic(TYPE_IC[item.type] || 'layers', 16) +
       '<input type="text" data-act="name" maxlength="40" value="' + escapeHtml(item.name || meta.name) + '" title="Name dieser Quelle"></div>' +
       '<div class="opacity-row"><label class="field">Deckkraft</label><input type="range" min="0" max="100" step="5" value="' + (item.opacity != null ? item.opacity : 100) + '" data-act="opacity"><span class="opacity-val">' + (item.opacity != null ? item.opacity : 100) + '%</span></div>' +
-      swRow(item, 'global', '🌐 Global (in allen Szenen dabei)') + (item.global ? swRow(item, 'geoScene', '📍 Eigene Position pro Szene') : '') + globalScenesHtml(item) +
+      '' +
       (Object.keys(streamers).length > 1 ? swRow({ noSync: syncOff(item) }, 'noSync', '🔗 Nicht mit anderen Streamern synchronisieren') : '') +
       fieldsForTypeX(item) + libRowHtml(item) + '<button class="adv-open" data-adv="open">' + ic('sliders', 15) + 'Erweitert</button>';
     propsInfo(box); wireLibRow(box, item);
@@ -16886,9 +16975,9 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
   byId('ovStat').addEventListener('click', () => { const bt = byId('ovStat'); if (bt.classList.contains('old') && isAdmin) sendOverlayUpdate(); else toast(bt.title, 'var(--text)'); });
   setInterval(() => { ovsWatch(); ovsRender(); }, 3000); setTimeout(ovsWatch, 800);
   byId('obsUrlBtn').addEventListener('click', () => copyText(obsUrl(currentSid), '✔ OBS-URL für „' + (streamers[currentSid] || {}).name + '“ kopiert'));
-  document.addEventListener('keydown', e => { if (e.key === 'Escape'){ closeContextMenu(); document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open')); byId('bgPop').classList.remove('open'); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape'){ closeContextMenu(); document.querySelectorAll('.modal-backdrop.open:not(#pkBackdrop)').forEach(m => m.classList.remove('open')); byId('bgPop').classList.remove('open'); } });
   document.querySelectorAll('.modal-backdrop').forEach(m => {
-    m.addEventListener('mousedown', e => { if (e.target === m) m.classList.remove('open'); });
+    m.addEventListener('mousedown', e => { if (e.target === m && m.id !== 'pkBackdrop') m.classList.remove('open'); });
     m.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => m.classList.remove('open')));
   });
 
@@ -18011,6 +18100,147 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
   document.addEventListener('click', e => { if (e.target.closest('#runsBtn')) runsOpen(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('runsBackdrop') && !e.target.closest('#runsBackdrop')) runsClose(); });
 
+  const a2HTML = "<div id=\"app2\">\n  <header id=\"a2Head\">\n    <div class=\"a2-logo\"><span class=\"a2-ball\"></span>Nuzlocke</div>\n    <button class=\"a2-btn sm\" id=\"a2Back\" type=\"button\" style=\"display:none\">\u2039 Alle Runs</button>\n    <div class=\"a2-sp\"></div>\n    <span class=\"a2-user\" id=\"a2User\"></span>\n    <button class=\"a2-btn sm\" id=\"a2Theme\" type=\"button\" title=\"Hell / Dunkel umschalten\">Hell</button>\n    <button class=\"a2-btn sm\" id=\"a2Out\" type=\"button\">Abmelden</button>\n  </header>\n  <section id=\"a2Home\"></section>\n  <section id=\"a2Run\">\n    <div id=\"a2Bar\"></div>\n    <div id=\"a2Grid\">\n      <div id=\"a2Main\"></div>\n      <aside id=\"a2Side\">\n        <div class=\"a2-panel\"><h3>Overlay-Vorschau</h3><div id=\"a2Prev\"></div></div>\n        <div class=\"a2-panel\" id=\"a2Props\"><h3>Overlay-Einstellungen</h3></div>\n      </aside>\n    </div>\n  </section>\n</div>\n";
+  // ===================== Nuzlocke-Tracker: eigene Oberfläche (Run-Übersicht + Run-Ansicht) =====================
+  const V2 = { on: false, view: 'home', id: null, filter: 'active', del: null, sig: '' };
+  const GCOL = { rb:'#c0392b', gs:'#b8902b', rse:'#a83a4a', em:'#2a8a5c', frlg:'#d2552b', hgss:'#8a7a1f', dpp:'#5a78b5', pt:'#5b6b86', bw:'#444b5c', b2w2:'#3a6ea8', xy:'#2c6fb6', oras:'#b53a3a', sm:'#d98a1f', usum:'#7a4aa8', lgpe:'#b8921f', swsh:'#2e86c1', la:'#6b5b45', sv:'#7a2fa0' };
+  const gShort = it => { const n = runGameName(it) || ''; return n.split(' · ')[0] || 'Kein Spiel'; };
+  const gColor = it => GCOL[it.pkGame] || '#5b6b86';
+  const a2 = id => document.getElementById(id), E = s => escapeHtml(String(s == null ? '' : s));
+  function a2Pips(it, clickable){
+    const max = it.pkBadgeMax || 8, n = Math.min(it.pkBadge || 0, max); let h = '';
+    for (let i = 1; i <= max; i++) h += clickable ? '<button type="button" class="a2-pip' + (i <= n ? ' on' : '') + '" data-pip="' + i + '" title="' + i + ' Orden" aria-label="' + i + ' Orden"></button>' : '<i class="a2-pip' + (i <= n ? ' on' : '') + '"></i>';
+    return h;
+  }
+  function a2Team(it){
+    let t = []; try { t = pkParse(it.pkT, 6); } catch (e){}
+    return t.map(e => '<div class="a2-mon' + (e ? '' : ' free') + '"' + (e && e.d ? ' title="' + E(e.n || e.d) + '"' : '') + '>' + (e ? (() => { try { return pkImg(e, 'pixel'); } catch (er){ return E((e.d || '?').slice(0, 2)); } })() : '') + '</div>').join('');
+  }
+  function a2Card(it){
+    const s = runStats(it), on = it.visible && !it.pkArch, gm = runGameName(it);
+    return '<article class="a2-card' + (it.pkArch ? ' arch' : '') + '" tabindex="0" data-rid="' + it.id + '" style="--c:' + gColor(it) + '">' +
+      '<div class="a2-top"><span>' + E(gShort(it)) + '</span>' + (on ? '<span class="a2-live"><span class="a2-led"></span>Im Stream</span>' : it.pkArch ? '<span>Archiv</span>' : '<span style="opacity:.8">Pausiert</span>') + '</div>' +
+      '<div class="a2-label"><b>' + E(it.name || 'Run') + '</b><small>' + (s.soul ? 'Soul Link zu zweit' : 'Solo') + ' · Versuch ' + s.attempt + '</small><div class="a2-pips' + ((it.pkBadgeMax || 8) > 8 ? ' many' : '') + '">' + a2Pips(it, false) + '</div><small>' + s.badge + (s.badgeMax ? ' von ' + s.badgeMax : '') + ' Orden</small></div>' +
+      '<div class="a2-team">' + a2Team(it) + '</div>' +
+      '<div class="a2-stats"><span><b>' + s.team + '</b> Team</span><span><b>' + s.boxn + '</b> Box</span><span><b>' + s.dead + '</b> ' + (s.dead === 1 ? 'Tod' : 'Tode') + '</span></div>' +
+      '<div class="a2-acts">' + (on || it.pkArch ? '' : '<button type="button" class="a2-btn sm" data-ra="on">Im Stream zeigen</button>') +
+      (it.pkArch ? '<button type="button" class="a2-btn sm" data-ra="unarch">Wiederherstellen</button>' : '<button type="button" class="a2-btn sm" data-ra="arch">Archivieren</button>') +
+      '<button type="button" class="a2-btn sm danger" data-ra="del">' + (V2.del === it.id ? 'Wirklich löschen?' : 'Löschen') + '</button></div><div class="a2-notch"></div></article>';
+  }
+  function a2RenderHome(){
+    const all = runsList().sort((a, b) => ((b.visible && !b.pkArch) ? 1 : 0) - ((a.visible && !a.pkArch) ? 1 : 0) || String(a.name).localeCompare(String(b.name), 'de', { numeric: true }));
+    const act = all.filter(i => !i.pkArch), arch = all.filter(i => i.pkArch), f = V2.filter, list = f === 'arch' ? arch : act, live = act.filter(i => i.visible).length;
+    const sig = JSON.stringify([f, V2.del, list.map(i => [i.id, i.name, i.visible, i.pkArch, i.pkBadge, i.pkBadgeMax, i.pkT, i.pkB, i.pkG, i.pkGame, i.pkSoul, i.pkAttempt])]);
+    if (sig === V2.sig) return; V2.sig = sig;
+    const h = a2('a2Home');
+    h.innerHTML = '<div class="a2-row"><div><h1 class="a2-title">' + (f === 'arch' ? 'Archiv' : 'Deine Runs') + '</h1><div class="a2-sub">' + act.length + (act.length === 1 ? ' Run' : ' Runs') + (live ? ' · ' + live + ' im Stream' : '') + '</div></div>' +
+      '<div class="a2-tabs2"><button type="button" class="a2-btn" data-hf="' + (f === 'arch' ? 'active' : 'arch') + '">' + (f === 'arch' ? '‹ Zurück zu den Runs' : 'Archiv (' + arch.length + ')') + '</button>' + (f === 'arch' ? '' : '<button type="button" class="a2-btn p" data-hnew>+ Neuer Run</button>') + '</div></div>' +
+      '<div class="a2-shelf">' + list.map(a2Card).join('') + (f === 'arch' ? (list.length ? '' : '<p class="a2-sub">Noch nichts archiviert.</p>') : '<button type="button" class="a2-empty" data-hnew><i>+</i>Neuen Run starten<small style="font-weight:400">Spiel wählen, Solo oder Soul Link</small></button>') + '</div>';
+    try { pkImgFix(h); } catch (e){}
+  }
+  function a2RenderBar(it){
+    const s = runStats(it), on = it.visible && !it.pkArch, gm = runGameName(it);
+    const bar = a2('a2Bar'); const nameEl = bar.querySelector('.a2-name');
+    if (!nameEl || document.activeElement !== nameEl || nameEl.dataset.id !== it.id){
+      bar.innerHTML = '<div><input type="text" class="a2-name" maxlength="40" value="' + E(it.name || '') + '" data-id="' + it.id + '" aria-label="Name des Runs"><div class="a2-gsub">' + (gm ? E(gm) : 'Kein Spiel gewählt') + ' · ' + (s.soul ? 'Soul Link zu zweit' : 'Solo') + ' · Versuch ' + s.attempt + '</div></div>' +
+        '<div><div class="a2-gsub" style="margin-bottom:4px">Orden</div><div class="a2-pips' + ((it.pkBadgeMax || 8) > 8 ? ' many' : '') + '" style="--c:' + gColor(it) + ';margin:0">' + a2Pips(it, true) + '</div></div>' +
+        '<div class="a2-cap"><span>Level-Cap</span><b>' + (it.pkCap || '–') + '</b></div>' +
+        '<span class="a2-chip" id="a2ChipEmu"><span class="a2-led"></span><span></span></span><span class="a2-chip" id="a2ChipOv"><span class="a2-led"></span><span></span></span>' +
+        '<div style="margin-left:auto;display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="a2-btn" data-bar="obs">OBS-URL kopieren</button>' + (on ? '<button type="button" class="a2-btn" data-bar="off" title="Run aus dem Overlay ausblenden">Im Stream ✓</button>' : '<button type="button" class="a2-btn p" data-bar="on">Im Stream anzeigen</button>') + '</div>';
+    }
+    const ce = a2('a2ChipEmu'), co = a2('a2ChipOv');
+    if (ce){ const c = !!(EMS && EMS.on); ce.classList.toggle('ok', c); ce.lastChild.textContent = c ? 'Emulator verbunden' : 'Emulator nicht verbunden'; }
+    if (co){ const ov = a2ovTxt(); co.classList.toggle('ok', ov.ok); co.lastChild.textContent = ov.t; }
+  }
+  function a2ovTxt(){ const b = document.getElementById('ovStat'); const t = b ? (b.textContent || '').trim() : ''; const ok = !!b && b.querySelector('.ovs-dot') && /ok|ok-dot|live/.test(b.className + ' ' + (b.querySelector('.ovs-dot').className || '')); return { ok, t: t && t !== 'Overlay …' ? t : 'Overlay' }; }
+  function v2Show(view, id){
+    V2.view = view; V2.id = id || null; V2.sig = '';
+    a2('a2Home').style.display = view === 'home' ? 'block' : 'none'; a2('a2Run').style.display = view === 'run' ? 'block' : 'none'; a2('a2Back').style.display = view === 'run' ? '' : 'none';
+    if (view === 'home'){ a2RenderHome(); window.scrollTo(0, 0); a2('app2').scrollTop = 0; return; }
+    const it = overlays[id]; if (!it) return v2Show('home');
+    selectItem(it); a2('a2Bar').innerHTML = ''; a2RenderBar(it);
+    try { openPokeBox(it, null, 0); } catch (e){ console.warn(e); }
+    const bd = a2('pkBackdrop'); if (bd.parentNode !== a2('a2Main')){ a2('a2Main').appendChild(bd); bd.classList.add('inline'); }
+    bd.classList.add('open'); a2('app2').scrollTop = 0;
+    setTimeout(() => { try { setZoom(fitScale()); autoFit = true; renderCanvas(); } catch (e){} }, 50);
+  }
+  function v2NewDialog(){
+    let m = a2('a2Dlg'); if (m) m.remove();
+    m = document.createElement('div'); m.className = 'modal-backdrop open'; m.id = 'a2Dlg'; m.style.zIndex = 400;
+    const games = (typeof pkGList === 'function' ? pkGList() : PK_GAMES);
+    m.innerHTML = '<div class="modal-panel" style="width:440px;max-width:94vw"><div class="modal-head"><span>Neuer Run</span><button class="modal-close" data-x title="Schließen">✕</button></div><div class="modal-body">' +
+      '<label class="f" for="a2dN">Name</label><input type="text" id="a2dN" maxlength="40" placeholder="z. B. Johto Soul Link" autocomplete="off">' +
+      '<label class="f" for="a2dG">Spiel</label><select id="a2dG"><option value="">Noch nicht wählen</option>' + games.map(g => '<option value="' + E(g.k) + '">' + E(g.n) + '</option>').join('') + '</select>' +
+      '<label class="f">Spieler</label><div class="a2-seg"><button type="button" class="a2-btn on" data-pl="0">Solo</button><button type="button" class="a2-btn" data-pl="1">Soul Link zu zweit</button></div>' +
+      '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px"><button type="button" class="a2-btn" data-x>Abbrechen</button><button type="button" class="a2-btn p" data-ok>Run anlegen</button></div></div></div>';
+    document.body.appendChild(m); let soul = 0; const nm = m.querySelector('#a2dN'); setTimeout(() => nm.focus(), 30);
+    m.addEventListener('mousedown', e => { if (e.target === m) m.remove(); });
+    m.addEventListener('keydown', e => { if (e.key === 'Escape'){ e.stopPropagation(); m.remove(); } else if (e.key === 'Enter' && e.target.id === 'a2dN') m.querySelector('[data-ok]').click(); });
+    m.addEventListener('click', e => {
+      if (e.target.closest('[data-x]')) return m.remove();
+      const pl = e.target.closest('[data-pl]'); if (pl){ soul = +pl.dataset.pl; m.querySelectorAll('[data-pl]').forEach(b => b.classList.toggle('on', b === pl)); return; }
+      if (!e.target.closest('[data-ok]')) return;
+      const key = m.querySelector('#a2dG').value, name = nm.value.trim(), others = runsList().some(o => o.visible && !o.pkArch);
+      const before = new Set(Object.keys(overlays)); addOverlay('poke'); const it = Object.values(overlays).find(o => !before.has(o.id)); if (!it) return m.remove();
+      it.name = name || ('Run ' + runsList().length); it.pkT = '[]'; it.pkT2 = '[]'; it.pkSoul = !!soul; it.visible = !others;
+      if (key){ it.pkGame = key; try { pkAutoCap(it, true); } catch (er){} }
+      m.remove(); scheduleSave(); renderAll(); v2Show('run', it.id);
+    });
+  }
+  function v2Init(){
+    if (V2.on) return; V2.on = true;
+    liveMode = true; try { localStorage.setItem('ov_live', '1'); } catch (e){}
+    document.body.insertAdjacentHTML('beforeend', a2HTML); document.body.classList.add('v2');
+    a2('a2Prev').appendChild(a2('canvasScroll')); a2('a2Props').appendChild(a2('propsSection')); document.body.appendChild(statusEl);
+    a2('a2User').textContent = me && me.email ? me.email : meName;
+    const th = () => { a2('a2Theme').textContent = themeEff() === 'dark' ? 'Hell' : 'Dunkel'; }; th();
+    a2('a2Theme').addEventListener('click', () => { applyTheme(themeEff() === 'dark' ? 'light' : 'dark', true); th(); });
+    a2('a2Out').addEventListener('click', () => byId('logoutBtn').click());
+    a2('a2Back').addEventListener('click', () => v2Show('home'));
+    a2('a2Home').addEventListener('click', e => {
+      if (e.target.closest('[data-hnew]')) return v2NewDialog();
+      const hf = e.target.closest('[data-hf]'); if (hf){ V2.filter = hf.dataset.hf; V2.sig = ''; return a2RenderHome(); }
+      const card = e.target.closest('[data-rid]'); if (!card) return; const it = overlays[card.dataset.rid]; if (!it) return;
+      const b = e.target.closest('[data-ra]');
+      if (!b) return v2Show('run', it.id);
+      const a = b.dataset.ra; if (a !== 'del') V2.del = null;
+      if (a === 'on') runsActivate(it);
+      else if (a === 'arch'){ it.pkArch = true; it.visible = false; scheduleSave(); renderAll(); }
+      else if (a === 'unarch'){ it.pkArch = false; scheduleSave(); renderAll(); }
+      else if (a === 'del'){
+        if (V2.del !== it.id){ V2.del = it.id; a2RenderHome(); setTimeout(() => { if (V2.del === it.id){ V2.del = null; a2RenderHome(); } }, 4000); return; }
+        V2.del = null; deleteOverlayItem(it); renderAll(); scheduleSave();
+      }
+      V2.sig = ''; a2RenderHome();
+    });
+    a2('a2Home').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.a2-card')){ e.preventDefault(); v2Show('run', e.target.dataset.rid); } });
+    a2('a2Bar').addEventListener('click', e => {
+      const it = overlays[V2.id]; if (!it) return;
+      const pip = e.target.closest('[data-pip]');
+      if (pip){ const n = +pip.dataset.pip; it.pkBadge = (it.pkBadge || 0) === n ? n - 1 : n; try { pkAutoCap(it, false); } catch (er){} scheduleSave(); renderAll(); try { pkmRender(); } catch (er){} return; }
+      const b = e.target.closest('[data-bar]'); if (!b) return;
+      if (b.dataset.bar === 'obs') ensureObsKey(currentSid).then(() => copyText(obsUrl(currentSid), '✔ OBS-URL kopiert – in OBS als Browserquelle einfügen'));
+      else if (b.dataset.bar === 'on') runsActivate(it);
+      else if (b.dataset.bar === 'off'){ it.visible = false; scheduleSave(); renderAll(); }
+    });
+    a2('a2Bar').addEventListener('change', e => { if (e.target.matches('.a2-name')){ const it = overlays[V2.id]; if (it){ it.name = e.target.value.trim() || it.name; scheduleSave(); renderAll(); } } });
+    a2('a2Bar').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.a2-name')) e.target.blur(); });
+    // Tastaturkürzel des alten Editors (Entf löscht die Auswahl …) abschalten, solange keine Eingabe aktiv ist
+    window.addEventListener('keydown', e => {
+      if (!V2.on || e.target.closest('input,textarea,select,[contenteditable]')) return;
+      if (e.key === 'Delete' || e.key === 'Backspace' || ((e.ctrlKey || e.metaKey) && /^[dax]$/i.test(e.key)) || /^Arrow/.test(e.key)) e.stopImmediatePropagation();
+    }, true);
+    const _ra = renderAll; renderAll = function(){ _ra.apply(this, arguments); try { v2Sync(); } catch (e){} };
+    setInterval(() => { try { v2Sync(); } catch (e){} }, 1500);
+    window.addEventListener('resize', () => { if (V2.view === 'run'){ try { setZoom(fitScale()); } catch (e){} } });
+    v2Show('home');
+  }
+  function v2Sync(){
+    if (!V2.on) return;
+    if (V2.view === 'home') a2RenderHome();
+    else { const it = overlays[V2.id]; if (!it) return v2Show('home'); a2RenderBar(it); }
+  }
+
   async function startApp(){
     try {
       await twReturn;
@@ -18039,6 +18269,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
       wxWatchGlobal(); thWatchGlobal();
       await loadStreamer();
       vanityReady = true; vanitySync();
+      try { v2Init(); } catch (e){ console.error('Oberfläche', e); }
       try { emptyHintSync(); if (!REMOTE_MODE && !Object.keys(overlays).length && false && !document.body.classList.contains('mobile')) setTimeout(() => { if (!Object.keys(overlays).length && !tourEnd) startTour(); }, 900); } catch (e){}
       if (vanityMiss) toast('Kein Streamer mit dem Twitch-Kanal „' + vanityMiss + '“ in deinem Zugang gefunden', 'var(--danger-2)');
     } catch (err){
