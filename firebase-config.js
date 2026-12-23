@@ -12,3 +12,4 @@ window.FIREBASE_CONFIG = {
   measurementId: "G-0KNP6W2VYC",
   allowSignup: true
 };
+

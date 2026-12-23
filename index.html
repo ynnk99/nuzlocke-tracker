@@ -1189,7 +1189,10 @@ body.v2 #app2{ display:block; position:fixed; inset:0; overflow:auto; background
 #a2Side{ display:flex; flex-direction:column; gap:18px; position:sticky; top:86px; max-height:calc(100vh - 110px); overflow:auto; }
 .a2-panel{ background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:16px; }
 .a2-panel h3{ margin:0 0 10px; font:700 16px/1.2 'Bricolage Grotesque','Inter',sans-serif; }
-#a2Prev{ aspect-ratio:16/9; position:relative; overflow:hidden; border-radius:8px; border:1px solid var(--border); background:repeating-conic-gradient(rgba(128,128,140,.25) 0 25%,rgba(128,128,140,.12) 0 50%) 0 0/16px 16px; }
+#a2Top{ display:grid; grid-template-columns:minmax(0,1fr) 400px; gap:24px; padding:24px 28px 0; align-items:start; }
+#a2Top aside{ max-height:calc(100vh - 110px); overflow:auto; position:sticky; top:86px; }
+#a2PrevP h3 small{ font:400 13px 'Inter',sans-serif; color:var(--muted); margin-left:8px; }
+#a2Prev{ width:min(100%,calc((100vh - 230px)*16/9)); margin:0 auto; aspect-ratio:16/9; position:relative; overflow:hidden; border-radius:8px; border:1px solid var(--border); background:repeating-conic-gradient(rgba(128,128,140,.25) 0 25%,rgba(128,128,140,.12) 0 50%) 0 0/16px 16px; }
 #a2Prev #canvasScroll{ position:absolute; inset:0; padding:0; overflow:hidden; }
 body.v2 #a2Props #propsSection{ display:block; height:auto; max-height:none; flex:none; border:0; padding:0; background:transparent; overflow:visible; }
 body.v2 #a2Props #propsBody{ padding:0; }
@@ -1205,7 +1208,18 @@ body.v2 #a2Props [data-pkopen]{ display:none; }
 #a2Dlg input[type=text], #a2Dlg select{ width:100%; }
 .a2-seg{ display:flex; gap:6px; } .a2-seg button{ flex:1; }
 .a2-seg button.on{ background:var(--accent); border-color:var(--accent); color:#fff; }
-@media (max-width:1100px){ #a2Grid{ grid-template-columns:1fr; } #a2Side{ position:static; max-height:none; } #a2Home{ padding:22px 16px 40px; } #a2Bar{ padding:10px 16px; } #a2Head{ padding:0 16px; } }
+.a2-sw{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:4px 0 10px; font-size:14px; }
+.a2-sw button{ width:38px; height:22px; border-radius:99px; border:0; background:var(--border-bright); position:relative; padding:0; flex:none; cursor:pointer; }
+.a2-sw button:after{ content:""; position:absolute; left:3px; top:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:left .15s; }
+.a2-sw button.on{ background:var(--accent); } .a2-sw button.on:after{ left:19px; }
+.a2-sw button:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.a2-lp{ border-top:1px solid var(--border); padding-top:10px; margin-top:10px; }
+.a2-lp h4{ margin:0 0 6px; font-size:14px; display:flex; align-items:center; gap:8px; } .a2-lp h4 i{ width:10px; height:10px; border-radius:50%; display:inline-block; }
+.a2-lp label{ display:block; font-size:12px; color:var(--muted); margin:8px 0 3px; }
+.a2-lp input[type=text], .a2-lp select, #a2LayBody select{ width:100%; }
+.a2-hint{ font-size:12.5px; color:var(--muted); line-height:1.45; margin:8px 0 0; }
+@media (prefers-reduced-motion:reduce){ .a2-sw button:after{ transition:none; } }
+@media (max-width:1100px){ #a2Grid, #a2Top{ grid-template-columns:1fr; } #a2Top aside{ position:static; max-height:none; } #a2Side{ position:static; max-height:none; } #a2Home{ padding:22px 16px 40px; } #a2Bar{ padding:10px 16px; } #a2Head{ padding:0 16px; } }
 </style>
 
 <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&display=swap" rel="stylesheet">
@@ -7591,7 +7605,118 @@ body.v2 #a2Props [data-pkopen]{ display:none; }
     };
     fit(); if (document.fonts && document.fonts.status !== 'loaded' && document.fonts.ready) document.fonts.ready.then(fit);
   }
+  const LY_EDITOR = true;
+  // ---- Stream-Layout (festes 1920×1080-Overlay mit Gameplay-, Kamera- und Team-Flächen; identisch in Editor und OBS-Overlay) ----
+  const LY_PCOL = ['#4dabf7', '#ff6bb5', '#69db7c'];
+  const LY_DS = { hgss: 1, dpp: 1, pt: 1, bw: 1, b2w2: 1, xy: 1, oras: 1, sm: 1, usum: 1 }, LY_GBA = { rb: 1, gs: 1, rse: 1, em: 1, frlg: 1 };
+  function lyKindOf(item, p){
+    const v = (item.lyKinds || [])[p]; if (v === 'gba' || v === 'ds' || v === 'wide') return v;
+    const g = item.pkGame; return LY_DS[g] ? 'ds' : (LY_GBA[g] || !g) ? 'gba' : 'wide';
+  }
+  function lyCompute(n, kinds){
+    const M = 24, G = 20, AR = { gba: 3 / 2, wide: 16 / 9 }, R = (x, y, w, h) => ({ x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) });
+    const out = { n, footer: R(M, 1020, 1920 - 2 * M, 36), players: [] };
+    if (n === 1){
+      const k = kinds[0], p = { kind: k };
+      if (k === 'ds'){
+        p.screens = [R(M, M, 960, 720), R(M + 960 + 24, M + 720 - 432, 576, 432)]; p.cam = R(M + 984, M, 476, 268);
+        p.team = R(M, 764, 1560, 232); p.cols = 6; p.rows = 1; p.info = R(1608, M, 288, 972);
+      } else {
+        const gh = 1230 / AR[k], ty = M + gh + G;
+        p.screens = [R(M, M, 1230, gh)]; p.team = R(M, ty, 1230, 996 - ty); p.cols = 6; p.rows = 1; p.cam = R(1278, M, 618, 348); p.info = R(1278, 392, 618, 604);
+      }
+      out.players.push(p); return out;
+    }
+    const W = (1920 - 2 * M - (n - 1) * 24) / n, TOP = M, BOT = 1000;
+    for (let i = 0; i < n; i++){
+      const x = M + i * (W + 24), k = kinds[i], p = { kind: k }; let gh;
+      if (k === 'ds'){ const wt = (W - 16) / 1.62, ht = wt * 3 / 4, wb = W - 16 - wt, hb = wb * 3 / 4; gh = ht; p.screens = [R(x, TOP, wt, ht), R(x + wt + 16, TOP + ht - hb, wb, hb)]; }
+      else { gh = W / AR[k]; p.screens = [R(x, TOP, W, gh)]; }
+      const camH = n === 2 ? 170 : 171, camW = camH * 16 / 9, teamH = Math.min(n === 2 ? 200 : 340, BOT - TOP - gh - camH - 32);
+      const extra = (BOT - TOP - (gh + camH + teamH)) / 2, g = Math.max(16, Math.min(extra, 60)), yc = TOP + gh + g, yt = yc + camH + g;
+      p.cam = R(x, yc, camW, camH); p.info = R(x + camW + 16, yc, W - camW - 16, camH); p.team = R(x, yt, W, teamH); p.cols = n === 2 ? 6 : 3; p.rows = n === 2 ? 1 : 2;
+      out.players.push(p);
+    }
+    return out;
+  }
+  function lySoulOrder(src){ // Soul Link: verlinkte Paare stehen auf gleicher Höhe (gleiche Logik wie die Soul-Link-Ansicht)
+    const A = pkParse(src.pkT, 6), B = pkParse(src.pkT2, 6), used = {}, cols = [];
+    A.forEach(a => { if (!a) return; let b = null; if (a.k){ const j = B.findIndex((x, ji) => x && x.k === a.k && !used[ji]); if (j >= 0){ b = B[j]; used[j] = 1; } } cols.push([a, b]); });
+    B.forEach((b, j) => { if (!b || used[j]) return; let r = (j < cols.length && !cols[j][1]) ? j : cols.findIndex(c => !c[1]); if (r >= 0) cols[r][1] = b; else cols.push([null, b]); });
+    while (cols.length < 6) cols.push([null, null]);
+    return [JSON.stringify(cols.slice(0, 6).map(c => c[0])), JSON.stringify(cols.slice(0, 6).map(c => c[1]))];
+  }
+  function renderStreamEl(rec, item, k){
+    if (!rec.contentEl || rec.contentEl.dataset.kind !== 'stream'){
+      rec.inner.innerHTML = ''; const d = document.createElement('div'); d.dataset.kind = 'stream'; d.style.cssText = 'width:100%;height:100%;position:relative;overflow:hidden;';
+      rec.inner.appendChild(d); rec.contentEl = d; rec.ly = { sig: '', teams: [], k: 0 };
+    }
+    const root = rec.contentEl, ly = rec.ly, soul = !!item.pkSoul, n = soul ? 2 : 1, kinds = []; for (let i = 0; i < n; i++) kinds.push(lyKindOf(item, i));
+    const L = lyCompute(n, kinds), urls = i => [String((item.lyCam || [])[i] || ''), String((item.lyGame || [])[i] || ''), String((item.lyGame2 || [])[i] || '')];
+    const sig = JSON.stringify([n, kinds, L, item.lyCam, item.lyGame, item.lyGame2, item.lyDs, item.lyFrame, item.lyBg, item.lyDsSrc, k, LY_EDITOR, item.color, item.fontFamily, item.pkN1, item.pkN2, item.name, item.pkGame, item.pkAttempt, item.pkBadge, item.pkBadgeMax, item.pkCap, item.pkT, item.pkT2, item.pkG, item.pkG2, item.pkB, item.pkB2, item.pkStyle, item.pkLab, item.pkLang, item.fontSize]);
+    // Aufbau nur bei Strukturänderung, die Team-Flächen werden aber immer mit den aktuellen Daten gezeichnet
+    const px = v => (v * k) + 'px', box = (r, css) => { const e = document.createElement('div'); e.style.cssText = 'position:absolute;left:' + px(r.x) + ';top:' + px(r.y) + ';width:' + px(r.w) + ';height:' + px(r.h) + ';box-sizing:border-box;' + (css || ''); return e; };
+    const struct = JSON.stringify([n, kinds, L, item.lyCam, item.lyGame, item.lyGame2, item.lyDs, item.lyFrame, item.lyBg, item.lyDsSrc, k, LY_EDITOR, item.color, item.fontFamily, item.pkN1, item.pkN2, item.name, item.pkGame, item.lyGName, item.pkAttempt, item.pkBadge, item.pkBadgeMax, item.pkCap, item.pkG, item.pkG2, item.pkB, item.pkB2, item.fontSize]);
+    const en = item.pkLang === 'en', nms = pkNames(item, en), txt = item.color || '#ffffff', ff = "'" + (item.fontFamily || 'Lexend') + "', sans-serif", frame = item.lyFrame !== false, dark = item.lyBg === 'dark';
+    const panelBg = 'background:rgba(14,16,24,.82);border-radius:' + px(12) + ';';
+    if (ly.struct !== struct){
+      ly.struct = struct; ly.k = k; root.innerHTML = ''; ly.teams = []; root.style.fontFamily = ff; root.style.color = txt;
+      if (dark){ // Hintergrund mit Aussparungen (evenodd-Maske)
+        const holes = []; L.players.forEach(p => { p.screens.concat([p.cam]).forEach(r => holes.push(r)); });
+        const d = 'M0 0H' + 1920 * k + 'V' + 1080 * k + 'H0Z' + holes.map(r => 'M' + r.x * k + ' ' + r.y * k + 'h' + r.w * k + 'v' + r.h * k + 'h' + (-r.w * k) + 'Z').join('');
+        const bg = document.createElement('div'); bg.style.cssText = 'position:absolute;inset:0;background:#0e1018;clip-path:path(evenodd,"' + d + '");'; root.appendChild(bg);
+      }
+      L.players.forEach((p, i) => {
+        const col = LY_PCOL[i], u = urls(i), who = n > 1 ? nms[i] : '';
+        const slot = (r, label, url, extra) => {
+          const e = box(r, 'overflow:hidden;border-radius:' + px(10) + ';' + (frame ? 'outline:' + Math.max(1, 3 * k) + 'px solid ' + col + ';outline-offset:-' + Math.max(1, 3 * k) + 'px;' : '')); root.appendChild(e);
+          if (LY_EDITOR){ e.style.background = 'repeating-linear-gradient(45deg,rgba(60,70,95,.55),rgba(60,70,95,.55) ' + px(14) + ',rgba(70,82,110,.55) ' + px(14) + ',rgba(70,82,110,.55) ' + px(28) + ')'; e.style.display = 'flex'; e.style.alignItems = 'center'; e.style.justifyContent = 'center'; e.style.textAlign = 'center'; e.style.fontWeight = '700'; e.style.fontSize = Math.max(9, Math.min(r.h * 0.12, r.w * 0.09, 30) * k) + 'px'; e.style.lineHeight = '1.25'; e.innerHTML = '<div>' + pkEsc(label) + (who ? '<br>' + pkEsc(who) : '') + '<br><small style="opacity:.7;font-weight:500">' + r.w + '×' + r.h + (url ? ' · Link gesetzt' : '') + '</small></div>'; }
+          return e;
+        };
+        const ifr = (src, w, h, left, top) => { const f = document.createElement('iframe'); f.src = src; f.setAttribute('allow', 'autoplay'); f.setAttribute('scrolling', 'no'); f.style.cssText = 'position:absolute;border:0;left:' + left + 'px;top:' + top + 'px;width:' + w + 'px;height:' + h + 'px;background:transparent;pointer-events:none;'; return f; };
+        const live = !LY_EDITOR;
+        if (p.kind === 'ds'){
+          const [t, b] = p.screens, mode = item.lyDsSrc === 'h' || item.lyDsSrc === 'two' ? item.lyDsSrc : 'v', nameT = 'Top-Screen', nameB = 'Bottom-Screen';
+          const et = slot(t, nameT, u[1]), eb = slot(b, nameB, mode === 'two' ? u[2] : u[1]);
+          if (live && u[1]){ // eine Quelle mit beiden Bildschirmen: je Fenster den passenden Ausschnitt zeigen
+            if (mode === 'two'){ et.appendChild(ifr(u[1], t.w * k, t.h * k, 0, 0)); if (u[2]) eb.appendChild(ifr(u[2], b.w * k, b.h * k, 0, 0)); }
+            else if (mode === 'h'){ const s1 = t.w * k / 256, s2 = b.w * k / 256; et.appendChild(ifr(u[1], 512 * s1, 192 * s1, 0, 0)); eb.appendChild(ifr(u[1], 512 * s2, 192 * s2, -256 * s2, 0)); }
+            else { const s1 = t.w * k / 256, s2 = b.w * k / 256; et.appendChild(ifr(u[1], 256 * s1, 384 * s1, 0, 0)); eb.appendChild(ifr(u[1], 256 * s2, 384 * s2, 0, -192 * s2)); }
+          } else if (live && mode === 'two' && u[2]) eb.appendChild(ifr(u[2], b.w * k, b.h * k, 0, 0));
+        } else { const e = slot(p.screens[0], 'Gameplay', u[1]); if (live && u[1]) e.appendChild(ifr(u[1], p.screens[0].w * k, p.screens[0].h * k, 0, 0)); }
+        const ec = slot(p.cam, 'Kamera', u[0]); if (live && u[0]) ec.appendChild(ifr(u[0], p.cam.w * k, p.cam.h * k, 0, 0));
+        // Spielerinfo
+        const inf = box(p.info, panelBg + 'padding:' + px(14) + ';display:flex;flex-direction:column;justify-content:center;gap:' + px(6) + ';overflow:hidden;border-left:' + px(5) + ' solid ' + col + ';'); root.appendChild(inf);
+        const small = p.info.h < 260, fsN = Math.max(8, Math.min(p.info.h * (small ? 0.2 : 0.09), p.info.w * 0.11, 38)) * k, fsT = fsN * 0.62;
+        const deaths = pkDeaths(item, i), bmax = item.pkBadgeMax || 8, bn = Math.min(item.pkBadge || 0, bmax);
+        let pips = ''; for (let q = 1; q <= bmax; q++) pips += '<i style="display:inline-block;width:' + fsT * 0.8 + 'px;height:' + fsT * 0.8 + 'px;border-radius:50%;margin-right:' + fsT * 0.25 + 'px;border:' + Math.max(1, 2 * k) + 'px solid ' + col + ';background:' + (q <= bn ? col : 'transparent') + '"></i>';
+        inf.innerHTML = '<div style="font-weight:800;font-size:' + fsN + 'px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + pkEsc(n > 1 ? nms[i] : (item.name || '')) + '</div>' +
+          '<div style="line-height:1;white-space:nowrap">' + pips + '</div>' +
+          '<div style="font-size:' + fsT + 'px;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">✝ ' + deaths + (item.pkCap ? ' · ' + (en ? 'Cap ' : 'Cap ') + item.pkCap : '') + '</div>';
+        // Team-Fläche
+        root.appendChild(box(p.team, panelBg));
+        const tc = box({ x: p.team.x + 8, y: p.team.y + 6, w: p.team.w - 16, h: p.team.h - 12 }); root.appendChild(tc);
+        ly.teams.push({ i, cont: tc, r: { w: p.team.w - 16, h: p.team.h - 12 }, cols: p.cols, rec: { inner: tc, contentEl: null }, kind: p.kind });
+      });
+      // Run-Leiste
+      const f = box(L.footer, panelBg + 'display:flex;align-items:center;justify-content:space-between;padding:0 ' + px(18) + ';font-weight:700;font-size:' + (17 * k) + 'px;white-space:nowrap;overflow:hidden;gap:' + px(20) + ';');
+      const gname = item.lyGName || '';
+      f.innerHTML = '<span>' + pkEsc(item.name || 'Nuzlocke') + '</span><span style="opacity:.8;font-weight:600">' + pkEsc(gname) + '</span><span>' + (en ? 'Attempt ' : 'Versuch ') + (item.pkAttempt || 1) + '</span><span>' + (en ? 'Badges ' : 'Orden ') + Math.min(item.pkBadge || 0, item.pkBadgeMax || 8) + '/' + (item.pkBadgeMax || 8) + '</span>' + (item.pkCap ? '<span>Level-Cap ' + item.pkCap + '</span>' : '');
+      root.appendChild(f);
+    }
+    // Team-Flächen aktualisieren (nutzen den normalen Tracker-Renderer mit eigenen Daten je Spieler)
+    const order = soul ? lySoulOrder(item) : null;
+    ly.teams.forEach(t => {
+      const fake = Object.assign({}, item, { type: 'poke', pkView: 'team', w: t.r.w, h: t.r.h, pkSoul: false, pkSrc: '', pkCols: t.cols, pkEmpty: !!soul, pkCard: true, pkCardOp: item.pkCardOp != null ? item.pkCardOp : 30, lyOn: false });
+      fake.pkT = soul ? order[t.i] : item.pkT; fake.pkG = t.i ? item.pkG2 : item.pkG; delete fake.pkT2; delete fake.pkG2;
+      if (item.pkLab == null || item.pkLab === '') fake.pkLab = 'nl';
+      fake.fontSize = Math.max(11, Math.min(t.r.h * 0.12, t.r.w / t.cols * 0.13, 22));
+      renderPokeEl(t.rec, fake, k);
+    });
+  }
+
   function renderPokeEl(rec, item, k){
+    if (item.lyOn) return renderStreamEl(rec, item, k);
     if (!rec.contentEl || rec.contentEl.dataset.kind !== 'poke'){
       rec.inner.innerHTML = ''; const d = document.createElement('div'); d.dataset.kind = 'poke'; d.style.cssText = 'width:100%;height:100%;position:relative;overflow:hidden;';
       rec.inner.appendChild(d); rec.contentEl = d; rec.pk = { tiles: [], sig: '', ready: false, sd: null, vals: {} };
@@ -18100,7 +18225,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
   document.addEventListener('click', e => { if (e.target.closest('#runsBtn')) runsOpen(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('runsBackdrop') && !e.target.closest('#runsBackdrop')) runsClose(); });
 
-  const a2HTML = "<div id=\"app2\">\n  <header id=\"a2Head\">\n    <div class=\"a2-logo\"><span class=\"a2-ball\"></span>Nuzlocke</div>\n    <button class=\"a2-btn sm\" id=\"a2Back\" type=\"button\" style=\"display:none\">\u2039 Alle Runs</button>\n    <div class=\"a2-sp\"></div>\n    <span class=\"a2-user\" id=\"a2User\"></span>\n    <button class=\"a2-btn sm\" id=\"a2Theme\" type=\"button\" title=\"Hell / Dunkel umschalten\">Hell</button>\n    <button class=\"a2-btn sm\" id=\"a2Out\" type=\"button\">Abmelden</button>\n  </header>\n  <section id=\"a2Home\"></section>\n  <section id=\"a2Run\">\n    <div id=\"a2Bar\"></div>\n    <div id=\"a2Grid\">\n      <div id=\"a2Main\"></div>\n      <aside id=\"a2Side\">\n        <div class=\"a2-panel\"><h3>Overlay-Vorschau</h3><div id=\"a2Prev\"></div></div>\n        <div class=\"a2-panel\" id=\"a2Props\"><h3>Overlay-Einstellungen</h3></div>\n      </aside>\n    </div>\n  </section>\n</div>\n";
+  const a2HTML = "<div id=\"app2\">\n  <header id=\"a2Head\">\n    <div class=\"a2-logo\"><span class=\"a2-ball\"></span>Nuzlocke</div>\n    <button class=\"a2-btn sm\" id=\"a2Back\" type=\"button\" style=\"display:none\">\u2039 Alle Runs</button>\n    <div class=\"a2-sp\"></div>\n    <span class=\"a2-user\" id=\"a2User\"></span>\n    <button class=\"a2-btn sm\" id=\"a2Theme\" type=\"button\" title=\"Hell / Dunkel umschalten\">Hell</button>\n    <button class=\"a2-btn sm\" id=\"a2Out\" type=\"button\">Abmelden</button>\n  </header>\n  <section id=\"a2Home\"></section>\n  <section id=\"a2Run\">\n    <div id=\"a2Bar\"></div>\n    <div id=\"a2Top\">\n      <div class=\"a2-panel\" id=\"a2PrevP\"><h3>Dein Overlay <small>1920 \u00d7 1080, f\u00fcllt sich automatisch mit den Daten dieses Runs</small></h3><div id=\"a2Prev\"></div></div>\n      <aside><div class=\"a2-panel\" id=\"a2Lay\"><h3>Kamera &amp; Gameplay</h3><div id=\"a2LayBody\"></div></div></aside>\n    </div>\n    <div id=\"a2Grid\">\n      <div id=\"a2Main\"></div>\n      <aside id=\"a2Side\">\n        <div class=\"a2-panel\" id=\"a2Props\"><h3>Weitere Einstellungen</h3></div>\n      </aside>\n    </div>\n  </section>\n</div>\n";
   // ===================== Nuzlocke-Tracker: eigene Oberfläche (Run-Übersicht + Run-Ansicht) =====================
   const V2 = { on: false, view: 'home', id: null, filter: 'active', del: null, sig: '' };
   const GCOL = { rb:'#c0392b', gs:'#b8902b', rse:'#a83a4a', em:'#2a8a5c', frlg:'#d2552b', hgss:'#8a7a1f', dpp:'#5a78b5', pt:'#5b6b86', bw:'#444b5c', b2w2:'#3a6ea8', xy:'#2c6fb6', oras:'#b53a3a', sm:'#d98a1f', usum:'#7a4aa8', lgpe:'#b8921f', swsh:'#2e86c1', la:'#6b5b45', sv:'#7a2fa0' };
@@ -18116,37 +18241,40 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
     let t = []; try { t = pkParse(it.pkT, 6); } catch (e){}
     return t.map(e => '<div class="a2-mon' + (e ? '' : ' free') + '"' + (e && e.d ? ' title="' + E(e.n || e.d) + '"' : '') + '>' + (e ? (() => { try { return pkImg(e, 'pixel'); } catch (er){ return E((e.d || '?').slice(0, 2)); } })() : '') + '</div>').join('');
   }
+  function a2RunUrl(it){ return obsUrl(currentSid, it.id) + '&run=1'; }
+  function a2CopyUrl(it){ ensureObsKey(currentSid).then(() => copyText(a2RunUrl(it), '✔ Overlay-Link von „' + (it.name || 'Run') + '“ kopiert – in OBS als Browserquelle (1920 × 1080) einfügen')); }
+  function a2LayEnable(it){ if (it.lyOn) return; it.lyPrev = { x: it.x, y: it.y, w: it.w, h: it.h }; it.x = 0; it.y = 0; it.w = 1920; it.h = 1080; it.lyOn = true; }
   function a2Card(it){
-    const s = runStats(it), on = it.visible && !it.pkArch, gm = runGameName(it);
+    const s = runStats(it), gm = runGameName(it);
     return '<article class="a2-card' + (it.pkArch ? ' arch' : '') + '" tabindex="0" data-rid="' + it.id + '" style="--c:' + gColor(it) + '">' +
-      '<div class="a2-top"><span>' + E(gShort(it)) + '</span>' + (on ? '<span class="a2-live"><span class="a2-led"></span>Im Stream</span>' : it.pkArch ? '<span>Archiv</span>' : '<span style="opacity:.8">Pausiert</span>') + '</div>' +
+      '<div class="a2-top"><span>' + E(gShort(it)) + '</span>' + (it.pkArch ? '<span>Archiv</span>' : '<span class="a2-live"><span class="a2-led"></span>Eigener Link</span>') + '</div>' +
       '<div class="a2-label"><b>' + E(it.name || 'Run') + '</b><small>' + (s.soul ? 'Soul Link zu zweit' : 'Solo') + ' · Versuch ' + s.attempt + '</small><div class="a2-pips' + ((it.pkBadgeMax || 8) > 8 ? ' many' : '') + '">' + a2Pips(it, false) + '</div><small>' + s.badge + (s.badgeMax ? ' von ' + s.badgeMax : '') + ' Orden</small></div>' +
       '<div class="a2-team">' + a2Team(it) + '</div>' +
       '<div class="a2-stats"><span><b>' + s.team + '</b> Team</span><span><b>' + s.boxn + '</b> Box</span><span><b>' + s.dead + '</b> ' + (s.dead === 1 ? 'Tod' : 'Tode') + '</span></div>' +
-      '<div class="a2-acts">' + (on || it.pkArch ? '' : '<button type="button" class="a2-btn sm" data-ra="on">Im Stream zeigen</button>') +
+      '<div class="a2-acts">' + (it.pkArch ? '' : '<button type="button" class="a2-btn sm p" data-ra="link">Overlay-Link kopieren</button>') +
       (it.pkArch ? '<button type="button" class="a2-btn sm" data-ra="unarch">Wiederherstellen</button>' : '<button type="button" class="a2-btn sm" data-ra="arch">Archivieren</button>') +
       '<button type="button" class="a2-btn sm danger" data-ra="del">' + (V2.del === it.id ? 'Wirklich löschen?' : 'Löschen') + '</button></div><div class="a2-notch"></div></article>';
   }
   function a2RenderHome(){
-    const all = runsList().sort((a, b) => ((b.visible && !b.pkArch) ? 1 : 0) - ((a.visible && !a.pkArch) ? 1 : 0) || String(a.name).localeCompare(String(b.name), 'de', { numeric: true }));
-    const act = all.filter(i => !i.pkArch), arch = all.filter(i => i.pkArch), f = V2.filter, list = f === 'arch' ? arch : act, live = act.filter(i => i.visible).length;
-    const sig = JSON.stringify([f, V2.del, list.map(i => [i.id, i.name, i.visible, i.pkArch, i.pkBadge, i.pkBadgeMax, i.pkT, i.pkB, i.pkG, i.pkGame, i.pkSoul, i.pkAttempt])]);
+    const all = runsList().sort((a, b) => 0 || String(a.name).localeCompare(String(b.name), 'de', { numeric: true }));
+    const act = all.filter(i => !i.pkArch), arch = all.filter(i => i.pkArch), f = V2.filter, list = f === 'arch' ? arch : act;
+    const sig = JSON.stringify([f, V2.del, list.map(i => [i.id, i.name, i.pkArch, i.pkBadge, i.pkBadgeMax, i.pkT, i.pkB, i.pkG, i.pkGame, i.pkSoul, i.pkAttempt])]);
     if (sig === V2.sig) return; V2.sig = sig;
     const h = a2('a2Home');
-    h.innerHTML = '<div class="a2-row"><div><h1 class="a2-title">' + (f === 'arch' ? 'Archiv' : 'Deine Runs') + '</h1><div class="a2-sub">' + act.length + (act.length === 1 ? ' Run' : ' Runs') + (live ? ' · ' + live + ' im Stream' : '') + '</div></div>' +
+    h.innerHTML = '<div class="a2-row"><div><h1 class="a2-title">' + (f === 'arch' ? 'Archiv' : 'Deine Runs') + '</h1><div class="a2-sub">' + act.length + (act.length === 1 ? ' Run' : ' Runs') + '' + '</div></div>' +
       '<div class="a2-tabs2"><button type="button" class="a2-btn" data-hf="' + (f === 'arch' ? 'active' : 'arch') + '">' + (f === 'arch' ? '‹ Zurück zu den Runs' : 'Archiv (' + arch.length + ')') + '</button>' + (f === 'arch' ? '' : '<button type="button" class="a2-btn p" data-hnew>+ Neuer Run</button>') + '</div></div>' +
       '<div class="a2-shelf">' + list.map(a2Card).join('') + (f === 'arch' ? (list.length ? '' : '<p class="a2-sub">Noch nichts archiviert.</p>') : '<button type="button" class="a2-empty" data-hnew><i>+</i>Neuen Run starten<small style="font-weight:400">Spiel wählen, Solo oder Soul Link</small></button>') + '</div>';
     try { pkImgFix(h); } catch (e){}
   }
   function a2RenderBar(it){
-    const s = runStats(it), on = it.visible && !it.pkArch, gm = runGameName(it);
+    const s = runStats(it), gm = runGameName(it);
     const bar = a2('a2Bar'); const nameEl = bar.querySelector('.a2-name');
     if (!nameEl || document.activeElement !== nameEl || nameEl.dataset.id !== it.id){
       bar.innerHTML = '<div><input type="text" class="a2-name" maxlength="40" value="' + E(it.name || '') + '" data-id="' + it.id + '" aria-label="Name des Runs"><div class="a2-gsub">' + (gm ? E(gm) : 'Kein Spiel gewählt') + ' · ' + (s.soul ? 'Soul Link zu zweit' : 'Solo') + ' · Versuch ' + s.attempt + '</div></div>' +
         '<div><div class="a2-gsub" style="margin-bottom:4px">Orden</div><div class="a2-pips' + ((it.pkBadgeMax || 8) > 8 ? ' many' : '') + '" style="--c:' + gColor(it) + ';margin:0">' + a2Pips(it, true) + '</div></div>' +
         '<div class="a2-cap"><span>Level-Cap</span><b>' + (it.pkCap || '–') + '</b></div>' +
         '<span class="a2-chip" id="a2ChipEmu"><span class="a2-led"></span><span></span></span><span class="a2-chip" id="a2ChipOv"><span class="a2-led"></span><span></span></span>' +
-        '<div style="margin-left:auto;display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="a2-btn" data-bar="obs">OBS-URL kopieren</button>' + (on ? '<button type="button" class="a2-btn" data-bar="off" title="Run aus dem Overlay ausblenden">Im Stream ✓</button>' : '<button type="button" class="a2-btn p" data-bar="on">Im Stream anzeigen</button>') + '</div>';
+        '<div style="margin-left:auto;display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="a2-btn p" data-bar="obs" title="Eigener, fester Link für diesen Run – in OBS als Browserquelle 1920 × 1080">Overlay-Link kopieren</button></div>';
     }
     const ce = a2('a2ChipEmu'), co = a2('a2ChipOv');
     if (ce){ const c = !!(EMS && EMS.on); ce.classList.toggle('ok', c); ce.lastChild.textContent = c ? 'Emulator verbunden' : 'Emulator nicht verbunden'; }
@@ -18158,7 +18286,8 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
     a2('a2Home').style.display = view === 'home' ? 'block' : 'none'; a2('a2Run').style.display = view === 'run' ? 'block' : 'none'; a2('a2Back').style.display = view === 'run' ? '' : 'none';
     if (view === 'home'){ a2RenderHome(); window.scrollTo(0, 0); a2('app2').scrollTop = 0; return; }
     const it = overlays[id]; if (!it) return v2Show('home');
-    selectItem(it); a2('a2Bar').innerHTML = ''; a2RenderBar(it);
+    if (!it.lyOff) a2LayEnable(it); runsList().forEach(o => { o.visible = o === it; });
+    selectItem(it); a2('a2Bar').innerHTML = ''; a2RenderBar(it); a2('a2LayBody')._sig = ''; a2RenderLay(it);
     try { openPokeBox(it, null, 0); } catch (e){ console.warn(e); }
     const bd = a2('pkBackdrop'); if (bd.parentNode !== a2('a2Main')){ a2('a2Main').appendChild(bd); bd.classList.add('inline'); }
     bd.classList.add('open'); a2('app2').scrollTop = 0;
@@ -18180,12 +18309,61 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
       if (e.target.closest('[data-x]')) return m.remove();
       const pl = e.target.closest('[data-pl]'); if (pl){ soul = +pl.dataset.pl; m.querySelectorAll('[data-pl]').forEach(b => b.classList.toggle('on', b === pl)); return; }
       if (!e.target.closest('[data-ok]')) return;
-      const key = m.querySelector('#a2dG').value, name = nm.value.trim(), others = runsList().some(o => o.visible && !o.pkArch);
+      const key = m.querySelector('#a2dG').value, name = nm.value.trim();
       const before = new Set(Object.keys(overlays)); addOverlay('poke'); const it = Object.values(overlays).find(o => !before.has(o.id)); if (!it) return m.remove();
-      it.name = name || ('Run ' + runsList().length); it.pkT = '[]'; it.pkT2 = '[]'; it.pkSoul = !!soul; it.visible = !others;
+      it.name = name || ('Run ' + runsList().length); it.pkT = '[]'; it.pkT2 = '[]'; it.pkSoul = !!soul; a2LayEnable(it);
       if (key){ it.pkGame = key; try { pkAutoCap(it, true); } catch (er){} }
       m.remove(); scheduleSave(); renderAll(); v2Show('run', it.id);
     });
+  }
+
+  // ---- Stream-Layout-Einstellungen in der Run-Ansicht ----
+  const LY_KOPT = [['', 'Automatisch (nach Spiel)'], ['gba', 'GBA / GB · ein Bildschirm (3:2)'], ['ds', 'DS / 3DS · zwei Bildschirme'], ['wide', 'Switch / PC · ein Bildschirm (16:9)']];
+  function a2LaySig(it){ return JSON.stringify([V2.id, it.lyOn, it.pkSoul, it.pkGame, it.lyKinds, it.lyCam, it.lyGame, it.lyGame2, it.lyDsSrc, it.lyFrame, it.lyBg, it.pkN1, it.pkN2, VDO.c, VDO.g]); }
+  function a2RenderLay(it, force){
+    const body = a2('a2LayBody'); if (!body) return; const sig = a2LaySig(it);
+    if (body._sig === sig || (!force && body.contains(document.activeElement) && body._id === it.id)) return; body._sig = sig; body._id = it.id;
+    const on = !!it.lyOn, soul = !!it.pkSoul, n = soul ? 2 : 1, nm = pkNames(it, false), opt = (a, cur) => a.map(o => '<option value="' + o[0] + '"' + (cur === o[0] ? ' selected' : '') + '>' + E(o[1]) + '</option>').join('');
+    let h = '<div class="a2-sw"><span>Festes Stream-Layout (1920 × 1080)</span><button type="button" class="' + (on ? 'on' : '') + '" data-ly="toggle" role="switch" aria-checked="' + on + '" aria-label="Stream-Layout"></button></div>';
+    if (!on) h += '<p class="a2-hint">Aus: Das Overlay zeigt nur die kleine Team-Leiste.</p>';
+    else {
+      let anyDs = false;
+      for (let i = 0; i < n; i++){
+        const kind = lyKindOf(it, i); if (kind === 'ds') anyDs = true;
+        h += '<div class="a2-lp"><h4><i style="background:' + LY_PCOL[i] + '"></i>' + (n > 1 ? E(nm[i]) : 'Dein Bild') + '</h4>' +
+          '<label>Bildschirm</label><select data-lyk="' + i + '">' + opt(LY_KOPT, (it.lyKinds || [])[i] || '') + '</select>' +
+          '<label>Kamera-Link (leer = transparentes Fenster)</label><input type="text" data-lyc="' + i + '" value="' + E((it.lyCam || [])[i] || '') + '" placeholder="https://vdo.ninja/?view=…" autocomplete="off">' +
+          '<label>' + (kind === 'ds' ? 'Gameplay-Link (Top-Screen)' : 'Gameplay-Link') + ' (leer = transparentes Fenster)</label><input type="text" data-lyg="' + i + '" value="' + E((it.lyGame || [])[i] || '') + '" placeholder="https://vdo.ninja/?view=…" autocomplete="off">' +
+          (kind === 'ds' && it.lyDsSrc === 'two' ? '<label>Gameplay-Link (Bottom-Screen)</label><input type="text" data-lyg2="' + i + '" value="' + E((it.lyGame2 || [])[i] || '') + '" autocomplete="off">' : '') +
+          (i === 1 && (VDO.c || VDO.g) ? '<button type="button" class="a2-btn sm" data-ly="partner" style="margin-top:8px">Links vom Partner einsetzen</button>' : '') + '</div>';
+      }
+      if (anyDs) h += '<div class="a2-lp"><label>DS-Bild kommt als …</label><select data-lyds><option value="v"' + (!it.lyDsSrc || it.lyDsSrc === 'v' ? ' selected' : '') + '>eine Quelle, Screens übereinander</option><option value="h"' + (it.lyDsSrc === 'h' ? ' selected' : '') + '>eine Quelle, Screens nebeneinander</option><option value="two"' + (it.lyDsSrc === 'two' ? ' selected' : '') + '>zwei getrennte Quellen</option></select></div>';
+      h += '<div class="a2-lp"><div class="a2-sw" style="padding-bottom:4px"><span>Farbige Rahmen um die Fenster</span><button type="button" class="' + (it.lyFrame !== false ? 'on' : '') + '" data-ly="frame" role="switch" aria-checked="' + (it.lyFrame !== false) + '" aria-label="Rahmen"></button></div>' +
+        '<label>Hintergrund</label><select data-lybg><option value=""' + (it.lyBg !== 'dark' ? ' selected' : '') + '>Transparent</option><option value="dark"' + (it.lyBg === 'dark' ? ' selected' : '') + '>Dunkel (mit Fenstern ausgespart)</option></select>' +
+        '<p class="a2-hint">Optional: Ansichtslinks aus VDO.Ninja. Team, Orden, Tode und Level-Cap füllen sich von selbst. Ist ein Link leer, bleibt das Fenster durchsichtig, dann legst du deine OBS-Quelle dahinter. Die Vorschau zeigt Platzhalter, die Streams laufen nur in OBS.</p></div>';
+    }
+    body.innerHTML = h;
+  }
+  function a2LayChange(it, t){
+    const arr = (k, i, v) => { const a = (it[k] || []).slice(); while (a.length < 3) a.push(''); a[i] = v; it[k] = a; };
+    if (t.matches('[data-lyk]')) arr('lyKinds', +t.dataset.lyk, t.value);
+    else if (t.matches('[data-lyc]')) arr('lyCam', +t.dataset.lyc, t.value.trim());
+    else if (t.matches('[data-lyg]')) arr('lyGame', +t.dataset.lyg, t.value.trim());
+    else if (t.matches('[data-lyg2]')) arr('lyGame2', +t.dataset.lyg2, t.value.trim());
+    else if (t.matches('[data-lyds]')) it.lyDsSrc = t.value;
+    else if (t.matches('[data-lybg]')) it.lyBg = t.value;
+    else return;
+    a2('a2LayBody')._sig = ''; scheduleSave(); renderAll();
+  }
+  function a2LayClick(it, b){
+    const a = b.dataset.ly;
+    if (a === 'toggle'){
+      if (!it.lyOn){ a2LayEnable(it); it.lyOff = false; }
+      else { const p = it.lyPrev || { x: 100, y: 100, w: 620, h: 170 }; it.x = p.x; it.y = p.y; it.w = p.w; it.h = p.h; it.lyOn = false; it.lyOff = true; }
+    } else if (a === 'frame') it.lyFrame = it.lyFrame === false;
+    else if (a === 'partner'){ const c = (it.lyCam || []).slice(), g = (it.lyGame || []).slice(); while (c.length < 3) c.push(''); while (g.length < 3) g.push(''); if (VDO.c) c[1] = vdoView(VDO.c); if (VDO.g) g[1] = vdoView(VDO.g); it.lyCam = c; it.lyGame = g; }
+    a2('a2LayBody')._sig = ''; scheduleSave(); renderAll(); a2RenderLay(it, true);
+    setTimeout(() => { try { setZoom(fitScale()); autoFit = true; renderCanvas(); } catch (e){} }, 30);
   }
   function v2Init(){
     if (V2.on) return; V2.on = true;
@@ -18196,6 +18374,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
     const th = () => { a2('a2Theme').textContent = themeEff() === 'dark' ? 'Hell' : 'Dunkel'; }; th();
     a2('a2Theme').addEventListener('click', () => { applyTheme(themeEff() === 'dark' ? 'light' : 'dark', true); th(); });
     a2('a2Out').addEventListener('click', () => byId('logoutBtn').click());
+    window.addEventListener('resize', () => { if (V2.view === 'run'){ try { setZoom(fitScale()); autoFit = true; renderCanvas(); } catch (e){} } });
     a2('a2Back').addEventListener('click', () => v2Show('home'));
     a2('a2Home').addEventListener('click', e => {
       if (e.target.closest('[data-hnew]')) return v2NewDialog();
@@ -18204,8 +18383,8 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
       const b = e.target.closest('[data-ra]');
       if (!b) return v2Show('run', it.id);
       const a = b.dataset.ra; if (a !== 'del') V2.del = null;
-      if (a === 'on') runsActivate(it);
-      else if (a === 'arch'){ it.pkArch = true; it.visible = false; scheduleSave(); renderAll(); }
+      if (a === 'link') a2CopyUrl(it);
+      else if (a === 'arch'){ it.pkArch = true; scheduleSave(); renderAll(); }
       else if (a === 'unarch'){ it.pkArch = false; scheduleSave(); renderAll(); }
       else if (a === 'del'){
         if (V2.del !== it.id){ V2.del = it.id; a2RenderHome(); setTimeout(() => { if (V2.del === it.id){ V2.del = null; a2RenderHome(); } }, 4000); return; }
@@ -18219,10 +18398,10 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
       const pip = e.target.closest('[data-pip]');
       if (pip){ const n = +pip.dataset.pip; it.pkBadge = (it.pkBadge || 0) === n ? n - 1 : n; try { pkAutoCap(it, false); } catch (er){} scheduleSave(); renderAll(); try { pkmRender(); } catch (er){} return; }
       const b = e.target.closest('[data-bar]'); if (!b) return;
-      if (b.dataset.bar === 'obs') ensureObsKey(currentSid).then(() => copyText(obsUrl(currentSid), '✔ OBS-URL kopiert – in OBS als Browserquelle einfügen'));
-      else if (b.dataset.bar === 'on') runsActivate(it);
-      else if (b.dataset.bar === 'off'){ it.visible = false; scheduleSave(); renderAll(); }
+      if (b.dataset.bar === 'obs') a2CopyUrl(it);
     });
+    a2('a2LayBody').addEventListener('click', e => { const b = e.target.closest('[data-ly]'); const it = overlays[V2.id]; if (b && it) a2LayClick(it, b); });
+    a2('a2LayBody').addEventListener('change', e => { const it = overlays[V2.id]; if (it) a2LayChange(it, e.target); });
     a2('a2Bar').addEventListener('change', e => { if (e.target.matches('.a2-name')){ const it = overlays[V2.id]; if (it){ it.name = e.target.value.trim() || it.name; scheduleSave(); renderAll(); } } });
     a2('a2Bar').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.a2-name')) e.target.blur(); });
     // Tastaturkürzel des alten Editors (Entf löscht die Auswahl …) abschalten, solange keine Eingabe aktiv ist
@@ -18237,8 +18416,9 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
   }
   function v2Sync(){
     if (!V2.on) return;
+    try { runsList().forEach(it => { if (it.lyOn){ const g = (runGameName(it) || '').split(' · ')[0]; if (it.lyGName !== g){ it.lyGName = g; scheduleSave(); } } }); } catch (e){}
     if (V2.view === 'home') a2RenderHome();
-    else { const it = overlays[V2.id]; if (!it) return v2Show('home'); a2RenderBar(it); }
+    else { const it = overlays[V2.id]; if (!it) return v2Show('home'); a2RenderBar(it); a2RenderLay(it); }
   }
 
   async function startApp(){
