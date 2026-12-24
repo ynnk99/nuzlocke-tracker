@@ -1225,6 +1225,7 @@ body.v2 #a2Props [data-pkopen]{ display:none; }
 .a2-hint{ font-size:12.5px; color:var(--muted); line-height:1.45; margin:8px 0 0; }
 @media (prefers-reduced-motion:reduce){ .a2-sw button:after{ transition:none; } }
 /* Reiter „Design“ */
+.a2-ck{ display:flex; align-items:center; gap:8px; margin-top:12px; font-size:13.5px; cursor:pointer; } .a2-ck input{ width:auto; flex:none; margin:0; }
 #a2Tabs button{ padding:8px 6px; } #a2DesBody .a2-first{ border-top:0; margin-top:0; padding-top:0; } #a2DesBody select, #a2DesBody textarea{ width:100%; } #a2DesBody label > input:not([type=color]), #a2DesBody label > select, #a2DesBody label > textarea{ display:block; margin-top:3px; width:100%; }
 #a2DesBody input[type=color]{ display:block; width:100%; height:34px; margin-top:3px; padding:3px; border:1px solid var(--border); border-radius:8px; background:var(--panel-2); cursor:pointer; } #a2DesBody textarea{ min-height:52px; resize:vertical; }
 .a2-btns{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; } .a2-cols{ display:flex; gap:8px; align-items:flex-end; } .a2-cols label{ flex:1; }
@@ -7638,6 +7639,7 @@ body.v2 #a2Props .field-gap:has(> select[data-act="pkView"]){ display:none; }
   const LY_EDITOR = true;
   // ---- Stream-Layout (festes 1920×1080-Overlay mit Gameplay-, Kamera- und Team-Flächen; identisch in Editor und OBS-Overlay) ----
   const LY_PCOL = ['#4dabf7', '#ff6bb5', '#69db7c'];
+  const LY_3DS = { xy: 1, oras: 1, sm: 1, usum: 1 }; // 3DS: oberer Bildschirm 400×240, unterer 320×240 mittig darunter
   const LY_DS = { hgss: 1, dpp: 1, pt: 1, bw: 1, b2w2: 1, xy: 1, oras: 1, sm: 1, usum: 1 }, LY_GBA = { rb: 1, gs: 1, rse: 1, em: 1, frlg: 1 };
   function lyKindOf(item, p){
     const v = (item.lyKinds || [])[p]; if (v === 'gba' || v === 'ds' || v === 'wide') return v;
@@ -7708,7 +7710,7 @@ body.v2 #a2Props .field-gap:has(> select[data-act="pkView"]){ display:none; }
   function lyCropOf(item, i, mode, kind){
     const c = (item.lyCrop || [])[i] || {}, num = v => Math.max(0, Math.round(+v || 0));
     let sw = num(c.w), sh = num(c.h); const t = num(c.t), b = num(c.b), l = num(c.l), r = num(c.r);
-    if (!(sw > 0 && sh > 0)){ const d = kind !== 'ds' ? (kind === 'gba' ? [240, 160] : [1920, 1080]) : mode === 'h' ? [512, 192] : mode === 'two' ? [256, 192] : [256, 384]; sw = d[0]; sh = d[1]; }
+    if (!(sw > 0 && sh > 0)){ const d = kind !== 'ds' ? (kind === 'gba' ? [240, 160] : [1920, 1080]) : LY_3DS[item.pkGame] ? (mode === 'h' ? [800, 240] : mode === 'two' ? [400, 240] : [400, 480]) : mode === 'h' ? [512, 192] : mode === 'two' ? [256, 192] : [256, 384]; sw = d[0]; sh = d[1]; }
     const cw = Math.max(8, sw - l - r), ch = Math.max(8, sh - t - b);
     return { sw, sh, x: l, y: t, w: cw, h: ch };
   }
@@ -7792,7 +7794,7 @@ body.v2 #a2Props .field-gap:has(> select[data-act="pkView"]){ display:none; }
     // Aufbau nur bei Strukturänderung. Größe und Position der Fenster werden getrennt gesetzt, damit Kamera- und Gameplay-Streams beim Verschieben nicht neu laden.
     const px = v => (v * k) + 'px', pos = (e, r) => { e.style.left = px(r.x); e.style.top = px(r.y); e.style.width = px(r.w); e.style.height = px(r.h); };
     const box = (get, css) => { const e = document.createElement('div'); e.style.cssText = 'position:absolute;box-sizing:border-box;' + (css || ''); ly.place.push(Q => pos(e, get(Q))); return e; };
-    const struct = JSON.stringify([n, kinds, item.lyCam, item.lyGame, item.lyGame2, item.lyDsSrc, item.lyCrop, item.lyLive, k, LY_EDITOR, LY_EDITOR && n > 1 ? [item.pkN1, item.pkN2, item.pkLang] : 0]); // nur was die Fenster selbst betrifft: Orden, Tode, Farben usw. dürfen die Streams nicht neu laden
+    const struct = JSON.stringify([n, kinds, item.lyCam, item.lyGame, item.lyGame2, item.lyDsSrc, item.lyCrop, !!LY_3DS[item.pkGame], item.lyLive, k, LY_EDITOR, LY_EDITOR && n > 1 ? [item.pkN1, item.pkN2, item.pkLang] : 0]); // nur was die Fenster selbst betrifft: Orden, Tode, Farben usw. dürfen die Streams nicht neu laden
     const en = item.pkLang === 'en', nms = pkNames(item, en), txt = item.color || '#ffffff', ff = "'" + (item.fontFamily || 'Lexend') + "', sans-serif";
     const panelBg = 'background:rgba(14,16,24,.82);border-radius:' + px(12) + ';';
     if (ly.struct !== struct){
@@ -17224,7 +17226,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
   byId('lhSend').addEventListener('click', () => doSave('✔ Gesendet'));
   byId('lhLive').addEventListener('click', () => { const t = byId('liveToggle'); t.checked = true; t.dispatchEvent(new Event('change', { bubbles: true })); });
   // Overlay-Version: Die laufenden Overlays melden sich unter ovstat/<Schlüssel>; hier wird mit der erwarteten Version verglichen.
-  const OVERLAY_EXPECTED = '2026-12-24-1530'; // = OVERLAY_BUILD in overlay.html (bei jeder Overlay-Änderung mit hochzählen)
+  const OVERLAY_EXPECTED = '2026-12-24-1600'; // = OVERLAY_BUILD in overlay.html (bei jeder Overlay-Änderung mit hochzählen)
   const OVS = { key: '', ref: null, data: {} };
   function ovsRender(){
     const bt = byId('ovStat'); if (!bt) return; const now = Date.now(), inst = Object.values(OVS.data || {}).filter(x => x && now - (x.t || 0) < 150000), old = inst.filter(x => String(x.b || '') < OVERLAY_EXPECTED), n = inst.length;
@@ -18398,7 +18400,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
       '<div class="a2-stats"><span><b>' + s.team + '</b> Team</span><span><b>' + s.boxn + '</b> Box</span><span><b>' + s.dead + '</b> ' + (s.dead === 1 ? 'Tod' : 'Tode') + '</span></div>' +
       '<div class="a2-acts">' + (it.pkArch ? '' : '<button type="button" class="a2-btn sm p" data-ra="link">Overlay-Link kopieren</button>') +
       (it.pkArch ? '<button type="button" class="a2-btn sm" data-ra="unarch">Wiederherstellen</button>' : '<button type="button" class="a2-btn sm" data-ra="arch">Archivieren</button>') +
-      '<button type="button" class="a2-btn sm danger" data-ra="del">' + (V2.del === it.id ? 'Wirklich löschen?' : 'Löschen') + '</button></div><div class="a2-notch"></div></article>';
+      '<button type="button" class="a2-btn sm" data-ra="dup" title="Neuen Run mit gleicher Anordnung und gleichem Design anlegen, das Spiel wählst du neu">Duplizieren</button><button type="button" class="a2-btn sm danger" data-ra="del">' + (V2.del === it.id ? 'Wirklich löschen?' : 'Löschen') + '</button></div><div class="a2-notch"></div></article>';
   }
   function a2RenderHome(){
     const all = runsList().sort((a, b) => 0 || String(a.name).localeCompare(String(b.name), 'de', { numeric: true }));
@@ -18433,6 +18435,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
     a2('a2Home').style.display = view === 'home' ? 'block' : 'none'; a2('a2Run').style.display = view === 'run' ? 'block' : 'none'; a2('a2Back').style.display = view === 'run' ? '' : 'none';
     if (view === 'home'){ a2RenderHome(); window.scrollTo(0, 0); a2('app2').scrollTop = 0; return; }
     const it = overlays[id]; if (!it) return v2Show('home');
+    { const rc = canvasEls[id]; if (rc){ rc.el.remove(); delete canvasEls[id]; } } // in der Übersicht unsichtbar gezeichnet und deshalb nicht eingepasst: neu aufbauen
     if (!it.pkView || it.pkView === 'grave' || it.pkView === 'types' || it.pkView === 'soul') it.pkView = 'team'; a2Tab('cam');
     if (!it.lyOff) a2LayEnable(it); runsList().forEach(o => { o.visible = o === it; });
     selectItem(it); a2('a2Bar').innerHTML = ''; a2RenderBar(it); a2('a2LayBody')._sig = ''; a2RenderLay(it);
@@ -18441,25 +18444,32 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
     bd.classList.add('open'); a2('app2').scrollTop = 0;
     setTimeout(() => { try { setZoom(fitScale()); autoFit = true; renderCanvas(); } catch (e){} }, 50);
   }
-  function v2NewDialog(){
+  function v2NewDialog(src){ // src = Run, der dupliziert wird
     let m = a2('a2Dlg'); if (m) m.remove();
     m = document.createElement('div'); m.className = 'modal-backdrop open'; m.id = 'a2Dlg'; m.style.zIndex = 400;
     const games = (typeof pkGList === 'function' ? pkGList() : PK_GAMES);
-    m.innerHTML = '<div class="modal-panel" style="width:440px;max-width:94vw"><div class="modal-head"><span>Neuer Run</span><button class="modal-close" data-x title="Schließen">✕</button></div><div class="modal-body">' +
+    m.innerHTML = '<div class="modal-panel" style="width:440px;max-width:94vw"><div class="modal-head"><span>' + (src ? 'Run duplizieren' : 'Neuer Run') + '</span><button class="modal-close" data-x title="Schließen">✕</button></div><div class="modal-body">' +
       '<label class="f" for="a2dN">Name</label><input type="text" id="a2dN" maxlength="40" placeholder="z. B. Johto Soul Link" autocomplete="off">' +
+      (src ? '<p class="a2-hint" style="margin-top:6px">Anordnung, Hintergrund, Rahmen, Texte und Darstellung kommen von „' + E(src.name || 'Run') + '“. Das Original bleibt unverändert.</p>' : '') +
       '<label class="f" for="a2dG">Spiel</label><select id="a2dG"><option value="">Noch nicht wählen</option>' + games.map(g => '<option value="' + E(g.k) + '">' + E(g.n) + '</option>').join('') + '</select>' +
       '<label class="f">Spieler</label><div class="a2-seg"><button type="button" class="a2-btn on" data-pl="0">Solo</button><button type="button" class="a2-btn" data-pl="1">Soul Link zu zweit</button></div>' +
-      '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px"><button type="button" class="a2-btn" data-x>Abbrechen</button><button type="button" class="a2-btn p" data-ok>Run anlegen</button></div></div></div>';
-    document.body.appendChild(m); let soul = 0; const nm = m.querySelector('#a2dN'); setTimeout(() => nm.focus(), 30);
+      (src ? '<p class="a2-hint" data-plhint style="display:none">Solo und Soul Link haben unterschiedliche Fenster. Die Anordnung beginnt deshalb beim Standard, das Design wird übernommen.</p><label class="a2-ck"><input type="checkbox" data-clinks checked> Kamera- und Gameplay-Links übernehmen</label><label class="a2-ck"><input type="checkbox" data-cteam> Team, Box, Friedhof und Orden mitkopieren</label>' : '') +
+      '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px"><button type="button" class="a2-btn" data-x>Abbrechen</button><button type="button" class="a2-btn p" data-ok>' + (src ? 'Duplizieren' : 'Run anlegen') + '</button></div></div></div>';
+    document.body.appendChild(m); let soul = src && src.pkSoul ? 1 : 0; const nm = m.querySelector('#a2dN'); setTimeout(() => { nm.focus(); nm.select(); }, 30);
+    if (src){ nm.value = ((src.name || 'Run') + ' Kopie').slice(0, 40); m.querySelector('#a2dG').value = src.pkGame || ''; m.querySelectorAll('[data-pl]').forEach(b => b.classList.toggle('on', +b.dataset.pl === soul)); }
     m.addEventListener('mousedown', e => { if (e.target === m) m.remove(); });
     m.addEventListener('keydown', e => { if (e.key === 'Escape'){ e.stopPropagation(); m.remove(); } else if (e.key === 'Enter' && e.target.id === 'a2dN') m.querySelector('[data-ok]').click(); });
     m.addEventListener('click', e => {
       if (e.target.closest('[data-x]')) return m.remove();
-      const pl = e.target.closest('[data-pl]'); if (pl){ soul = +pl.dataset.pl; m.querySelectorAll('[data-pl]').forEach(b => b.classList.toggle('on', b === pl)); return; }
+      const pl = e.target.closest('[data-pl]'); if (pl){ soul = +pl.dataset.pl; m.querySelectorAll('[data-pl]').forEach(b => b.classList.toggle('on', b === pl)); const ph = m.querySelector('[data-plhint]'); if (ph) ph.style.display = soul === (src.pkSoul ? 1 : 0) ? 'none' : ''; return; }
       if (!e.target.closest('[data-ok]')) return;
       const key = m.querySelector('#a2dG').value, name = nm.value.trim();
       const before = new Set(Object.keys(overlays)); addOverlay('poke'); const it = Object.values(overlays).find(o => !before.has(o.id)); if (!it) return m.remove();
-      it.name = name || ('Run ' + runsList().length); it.pkT = '[]'; it.pkT2 = '[]'; it.pkSoul = !!soul; a2LayEnable(it);
+      it.name = name || ('Run ' + runsList().length); it.pkT = '[]'; it.pkT2 = '[]'; it.pkSoul = !!soul; if (key) it.pkGame = key;
+      if (src){
+        runCopyLook(src, it, m.querySelector('[data-clinks]').checked); ['pkN1', 'pkN2'].forEach(q => { if (src[q]) it[q] = src[q]; });
+        if (m.querySelector('[data-cteam]').checked) ['pkT', 'pkT2', 'pkB', 'pkB2', 'pkG', 'pkG2', 'pkBadge', 'pkAttempt'].concat(src.pkGame === key ? ['pkRM', 'pkElite'] : []).forEach(q => { if (src[q] != null) it[q] = src[q]; });
+      } else a2LayEnable(it);
       if (key){ it.pkGame = key; try { pkAutoCap(it, true); } catch (er){} }
       m.remove(); scheduleSave(); renderAll(); v2Show('run', it.id);
     });
@@ -18577,6 +18587,31 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
     lyEdSet(it, me.key, { x: Math.max(0, Math.min(1920 - me.r.w, me.r.x + d[0] * st)), y: Math.max(0, Math.min(1080 - me.r.h, me.r.y + d[1] * st)), w: me.r.w, h: me.r.h }); scheduleSave(); return true;
   }
 
+  // ---- Run duplizieren / Layout von einem anderen Run übernehmen ----
+  const RUN_OWN = new Set(['id', 'z', 'name', 'type', 'visible', 'groupId', 'global', 'locked', 'pkT', 'pkT2', 'pkB', 'pkB2', 'pkG', 'pkG2', 'pkRM', 'pkGame', 'pkUnit', 'pkBadge', 'pkBadgeMax', 'pkElite', 'pkCap', 'pkAttempt', 'pkArch', 'pkSrc', 'pkSoul', 'pkN1', 'pkN2', 'lyGName']); // gehört zum Spielstand eines Runs, nicht zu Anordnung und Design
+  const RUN_LINKS = new Set(['lyCam', 'lyGame', 'lyGame2', 'lyDsSrc', 'lyCrop', 'lyKinds', 'lyLive']);
+  const runPlat = g => ({ rb: 'gba', gs: 'gba', rse: 'gba', em: 'gba', frlg: 'gba', hgss: 'nds', dpp: 'nds', pt: 'nds', bw: 'nds', b2w2: 'nds', xy: '3ds', oras: '3ds', sm: '3ds', usum: '3ds' })[g] || (g ? 'other:' + (LY_DS[g] ? 'ds' : LY_GBA[g] ? 'gba' : 'wide') : '');
+  function lyMapPos(src, dst){ // Fensterplätze sind je Bildschirmart gespeichert: bei einem Spiel mit anderer Bildschirmart sinngemäß übertragen
+    const a = lyEdKinds(src), b = lyEdKinds(dst), out = Object.assign({}, src.lyPos || {}), AR = { gba: 3 / 2, wide: 16 / 9, ds: 4 / 3 };
+    const L = lyLayout(src, a.length, a);
+    if (a.length === b.length) a.forEach((k, i) => { if (k === b[i] || !Object.keys(src.lyPos || {}).some(q => q.indexOf(lyKey(a.length, i, k, '')) === 0)) return; // nichts verschoben: Standard der neuen Bildschirmart
+      ['s0', 'cam', 'info', 'team'].forEach(w => { const p = L.players[i], r = Object.assign({}, w === 's0' ? p.screens[0] : p[w]);
+        if (w === 's0'){ const f = Math.min(1, (1080 - r.y) / (r.w / AR[b[i]])); r.w = Math.round(r.w * f); r.h = Math.round(r.w / AR[b[i]]); }
+        out[lyKey(b.length, i, b[i], w)] = r; }); });
+    return out;
+  }
+  function runCopyLook(src, dst, links){ // Anordnung, Hintergrund, Rahmen, Texte und Darstellung kopieren; links = auch Kamera-/Gameplay-Links
+    const same = runPlat(src.pkGame) === runPlat(dst.pkGame), skip = k => RUN_OWN.has(k) || (RUN_LINKS.has(k) && (!links || ((k === 'lyCrop' || k === 'lyKinds') && !same)));
+    Object.keys(dst).forEach(k => { if (!skip(k) && !(k in src) && /^(ly|pk)/.test(k)) delete dst[k]; });
+    Object.keys(src).forEach(k => { if (!skip(k)) dst[k] = cloneJ({ v: src[k] }).v; });
+    if (dst.pkView !== 'stats') dst.pkView = 'team'; const p = lyMapPos(src, dst); if (Object.keys(p).length) dst.lyPos = p; else delete dst.lyPos;
+  }
+  function runCopyFrom(it, srcId){
+    const src = overlays[srcId]; if (!src || src === it) return;
+    if (!confirm('Anordnung, Hintergrund, Rahmen, Texte und Darstellung von „' + (src.name || 'Run') + '“ übernehmen?\n\nDas Design von „' + (it.name || 'Run') + '“ wird ersetzt. Team, Box, Friedhof, Spiel und Links bleiben unverändert.')) return;
+    const old = lyRefs(it); runCopyLook(src, it, false); LYED.undo[it.id] = []; LYED.sel = null; a2('a2LayBody')._sig = ''; scheduleSave(); renderAll(); a2RenderDes(it, true); lyGc(old); toast('✔ Layout von „' + (src.name || 'Run') + '“ übernommen');
+  }
+
   // ---- Reiter „Design“: Hintergrund, Rahmen und eigene Texte ----
   const LY_FRN = [['none', 'Kein Rahmen'], ['line', 'Einfach'], ['double', 'Doppelt'], ['dashed', 'Gestrichelt'], ['glow', 'Leuchtend (Neon)'], ['grad', 'Farbverlauf'], ['corner', 'Nur Ecken'], ['retro', 'Retro-Textbox'], ['img', 'Eigenes Rahmenbild (PNG)']];
   const lyRefs = it => [it.lyImg, ((it.lyFr || {}).g || {}).i, ((it.lyFr || {}).c || {}).i].filter(v => /^up:/.test(v || ''));
@@ -18616,7 +18651,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
   const lySetTx = (it, id, o) => { if ((it.lyTxt || {})[id]) it.lyTxt = Object.assign({}, it.lyTxt, { [id]: Object.assign({}, it.lyTxt[id], o) }); };
   function a2RenderDes(it, force){
     const body = a2('a2DesBody'); if (!body) return;
-    const tx = lyTexts(it), sig = JSON.stringify([it.id, it.lyOn, it.lyBg, it.lyBgCol, it.lyImg, lyImgSrc(it.lyImg).length, it.lyBgFit, it.lyBgDim, it.lyBgBlur, it.lyFrame, it.lyFr, tx.map(t => [t.id, Object.assign({}, t.d, { x: 0, y: 0, w: 0, h: 0 })]), V2.txDel, Object.keys(customFonts).length]);
+    const tx = lyTexts(it), sig = JSON.stringify([it.id, it.lyOn, it.lyBg, it.lyBgCol, it.lyImg, lyImgSrc(it.lyImg).length, it.lyBgFit, it.lyBgDim, it.lyBgBlur, it.lyFrame, it.lyFr, tx.map(t => [t.id, Object.assign({}, t.d, { x: 0, y: 0, w: 0, h: 0 })]), V2.txDel, Object.keys(customFonts).length, runsList().map(r => [r.id, r.name])]);
     if (body._sig === sig || (!force && body.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && body._id === it.id)) return; body._sig = sig; body._id = it.id;
     if (!it.lyOn){ body.innerHTML = '<p class="a2-hint" style="margin:0">Hintergrund, Rahmen und Texte gibt es nur im festen Stream-Layout. Schalte es unter „Kamera &amp; Gameplay“ ein.</p>'; return; }
     const opt = (a, cur) => a.map(o => '<option value="' + o[0] + '"' + (cur === o[0] ? ' selected' : '') + '>' + E(o[1]) + '</option>').join('');
@@ -18642,6 +18677,8 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
         '<div class="a2-cg"><label>Schriftart<select ' + at('tf', x) + '>' + fontOptionsHtml(d.f || 'Lexend') + '</select></label><label>Effekt<select ' + at('te', x) + '>' + opt([['shadow', 'Schatten'], ['outline', 'Schwarze Kontur'], ['glow', 'Leuchten'], ['none', 'Ohne']], d.e || 'shadow') + '</select></label><label>Ausrichtung<select ' + at('ta', x) + '>' + opt([['l', 'Links'], ['c', 'Mitte'], ['r', 'Rechts']], d.a || 'c') + '</select></label>' +
         '<label>Textfeld<select ' + at('tb', x) + '>' + opt([['', 'Ohne Fläche'], ['1', 'Mit Farbfläche']], d.b ? '1' : '') + '</select></label>' + col('Textfarbe', 'tc', x, lyHex(d.c, '#ffffff')) + (d.b ? col('Farbe der Fläche', 'tbc', x, lyHex(d.bc, '#0e1018')) : '') + '</div><div class="a2-btns">' + btn('txdel', V2.txDel === t.id ? 'Wirklich löschen?' : 'Text löschen', x, ' danger') + '</div></div>'; }).join('') +
       '<div class="a2-btns">' + btn('txadd', '+ Text hinzufügen', '', ' p') + '</div>' + (tx.length ? '<p class="a2-hint">Verschieben und vergrößern kannst du Texte direkt in der Vorschau. Die Schrift passt sich dem Feld an.</p>' : '') + '</div>';
+    const others = runsList().filter(r => r !== it && r.lyOn).sort((a, b) => String(a.name).localeCompare(String(b.name), 'de', { numeric: true }));
+    if (others.length) h += '<div class="a2-lp"><h4>Layout von anderem Run übernehmen</h4><select id="a2CpSel" aria-label="Run">' + others.map(r => '<option value="' + E(r.id) + '">' + E((r.name || 'Run') + (runGameName(r) ? ' · ' + gShort(r) : '')) + '</option>').join('') + '</select><div class="a2-btns">' + btn('cprun', 'Übernehmen') + '</div><p class="a2-hint">Kopiert Anordnung und Design hierher. Team, Spiel und Links bleiben.</p></div>';
     body.innerHTML = h;
   }
   function a2DesInput(it, t, done){ // done = Eingabe abgeschlossen (speichern), sonst nur Live-Vorschau
@@ -18655,6 +18692,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
   }
   function a2DesClick(it, b){
     const a = b.dataset.da, w = b.dataset.w, id = b.dataset.t, old = lyRefs(it); if (a !== 'txdel') V2.txDel = null;
+    if (a === 'cprun') return runCopyFrom(it, a2('a2CpSel').value);
     if (a === 'bgup') return lyPickImg(it, (o, ref) => { o.lyImg = ref; o.lyBg = 'img'; });
     if (a === 'frup') return lyPickImg(it, (o, ref) => lySetFr(o, w, { i: ref, s: 'img' }));
     if (a === 'bgdel') it.lyImg = ''; else if (a === 'frcol') lySetFr(it, w, { c: '' });
@@ -18744,6 +18782,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
       if (!b) return v2Show('run', it.id);
       const a = b.dataset.ra; if (a !== 'del') V2.del = null;
       if (a === 'link') a2CopyUrl(it);
+      else if (a === 'dup') return v2NewDialog(it);
       else if (a === 'arch'){ it.pkArch = true; scheduleSave(); renderAll(); }
       else if (a === 'unarch'){ it.pkArch = false; scheduleSave(); renderAll(); }
       else if (a === 'del'){

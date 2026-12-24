@@ -2148,6 +2148,7 @@
   const LY_EDITOR = false;
   // ---- Stream-Layout (festes 1920×1080-Overlay mit Gameplay-, Kamera- und Team-Flächen; identisch in Editor und OBS-Overlay) ----
   const LY_PCOL = ['#4dabf7', '#ff6bb5', '#69db7c'];
+  const LY_3DS = { xy: 1, oras: 1, sm: 1, usum: 1 }; // 3DS: oberer Bildschirm 400×240, unterer 320×240 mittig darunter
   const LY_DS = { hgss: 1, dpp: 1, pt: 1, bw: 1, b2w2: 1, xy: 1, oras: 1, sm: 1, usum: 1 }, LY_GBA = { rb: 1, gs: 1, rse: 1, em: 1, frlg: 1 };
   function lyKindOf(item, p){
     const v = (item.lyKinds || [])[p]; if (v === 'gba' || v === 'ds' || v === 'wide') return v;
@@ -2218,7 +2219,7 @@
   function lyCropOf(item, i, mode, kind){
     const c = (item.lyCrop || [])[i] || {}, num = v => Math.max(0, Math.round(+v || 0));
     let sw = num(c.w), sh = num(c.h); const t = num(c.t), b = num(c.b), l = num(c.l), r = num(c.r);
-    if (!(sw > 0 && sh > 0)){ const d = kind !== 'ds' ? (kind === 'gba' ? [240, 160] : [1920, 1080]) : mode === 'h' ? [512, 192] : mode === 'two' ? [256, 192] : [256, 384]; sw = d[0]; sh = d[1]; }
+    if (!(sw > 0 && sh > 0)){ const d = kind !== 'ds' ? (kind === 'gba' ? [240, 160] : [1920, 1080]) : LY_3DS[item.pkGame] ? (mode === 'h' ? [800, 240] : mode === 'two' ? [400, 240] : [400, 480]) : mode === 'h' ? [512, 192] : mode === 'two' ? [256, 192] : [256, 384]; sw = d[0]; sh = d[1]; }
     const cw = Math.max(8, sw - l - r), ch = Math.max(8, sh - t - b);
     return { sw, sh, x: l, y: t, w: cw, h: ch };
   }
@@ -2302,7 +2303,7 @@
     // Aufbau nur bei Strukturänderung. Größe und Position der Fenster werden getrennt gesetzt, damit Kamera- und Gameplay-Streams beim Verschieben nicht neu laden.
     const px = v => (v * k) + 'px', pos = (e, r) => { e.style.left = px(r.x); e.style.top = px(r.y); e.style.width = px(r.w); e.style.height = px(r.h); };
     const box = (get, css) => { const e = document.createElement('div'); e.style.cssText = 'position:absolute;box-sizing:border-box;' + (css || ''); ly.place.push(Q => pos(e, get(Q))); return e; };
-    const struct = JSON.stringify([n, kinds, item.lyCam, item.lyGame, item.lyGame2, item.lyDsSrc, item.lyCrop, item.lyLive, k, LY_EDITOR, LY_EDITOR && n > 1 ? [item.pkN1, item.pkN2, item.pkLang] : 0]); // nur was die Fenster selbst betrifft: Orden, Tode, Farben usw. dürfen die Streams nicht neu laden
+    const struct = JSON.stringify([n, kinds, item.lyCam, item.lyGame, item.lyGame2, item.lyDsSrc, item.lyCrop, !!LY_3DS[item.pkGame], item.lyLive, k, LY_EDITOR, LY_EDITOR && n > 1 ? [item.pkN1, item.pkN2, item.pkLang] : 0]); // nur was die Fenster selbst betrifft: Orden, Tode, Farben usw. dürfen die Streams nicht neu laden
     const en = item.pkLang === 'en', nms = pkNames(item, en), txt = item.color || '#ffffff', ff = "'" + (item.fontFamily || 'Lexend') + "', sans-serif";
     const panelBg = 'background:rgba(14,16,24,.82);border-radius:' + px(12) + ';';
     if (ly.struct !== struct){
@@ -8082,7 +8083,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
   // ---- Aktualisierung per Knopfdruck: Ein Admin löst im Editor „Overlays aktualisieren“ aus (config/overlayRelease/t). Alle laufenden Overlays laden sich dann neu (OBS-Cache-Aktualisierung nicht nötig). ----
   // Läuft gerade eine Spielrunde, wird bis zu 10 Minuten gewartet, damit nichts mitten im Spiel zurückgesetzt wird. Es gibt KEIN automatisches Nachsehen im Hintergrund mehr.
   if (/[?&]solve=1\b/.test(location.search)) window.MM_SOLVE = true; // Admin-Ansicht im Browser (Memory-Lösung); in OBS nicht gesetzt
-  const OVERLAY_BUILD = '2026-12-24-1530';
+  const OVERLAY_BUILD = '2026-12-24-1600';
   // Statusmeldung für den Editor: Diese Quelle meldet ihre Version (ovstat/<Schlüssel>/<Instanz>), damit dort „Overlay aktuell / veraltet“ angezeigt werden kann. Beim Schließen verschwindet der Eintrag.
   (function(){
     if (!HM.obsKey || !HM.db) return;
