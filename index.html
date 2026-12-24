@@ -5284,7 +5284,7 @@ body.v2 #a2Props .field-gap:has(> select[data-act="pkView"]){ display:none; }
       '<p class="hint" style="margin:-4px 0 10px">Automatisch: Ziehst du das Widget breit, stehen die Pokémon in einer Reihe, ziehst du es hoch, in einer Spalte – dazwischen 3×2 oder 2×3.</p>'
       )) +
       rngHtml('Abstand', 'pkGap', 0, 80, 1, item.pkGap != null ? item.pkGap : 10, 'px') + rngHtml('Bildgröße', 'pkScale', 50, 130, 5, item.pkScale != null ? item.pkScale : 100, '%') +
-      swRow({ pkEmpty: !!item.pkEmpty }, 'pkEmpty', 'Leere Team-Plätze als Pokéball zeigen') + swRow({ pkBob: !!item.pkBob }, 'pkBob', 'Pokémon wippen leicht') +
+      swRow({ pkEmpty: view === 'team' ? item.pkEmpty !== false : !!item.pkEmpty }, 'pkEmpty', 'Leere Team-Plätze als Pokéball zeigen') + swRow({ pkBob: !!item.pkBob }, 'pkBob', 'Pokémon wippen leicht') +
       swRow({ pkCrisp: item.pkCrisp !== false }, 'pkCrisp', 'Pixel-Sprites scharf (nicht verwaschen)') + swRow({ pkShadow: item.pkShadow !== false }, 'pkShadow', 'Schatten unter Bild und Schrift') +
       cardBlock + fontBlock +
       '<p class="hint">Bilder: PokeAPI-Sprites und PokéSprite (GitHub). „Original-Sprites“ brauchen ein gewähltes Spiel (Tab Routen); wo es kein Bild gibt, greift der Standard-Sprite. Pokémon sind Marken von Nintendo / Game Freak / The Pokémon Company.</p>';
@@ -7855,7 +7855,7 @@ body.v2 #a2Props .field-gap:has(> select[data-act="pkView"]){ display:none; }
       renderPokeEl(t.rec, fake, k);
     });
     ly.teams.forEach(t => {
-      const fake = Object.assign({}, item, { type: 'poke', pkView: 'team', w: t.r.w, h: t.r.h, pkSoul: false, pkSrc: '', pkCols: t.cols, pkEmpty: !!soul, pkCard: true, pkCardOp: item.pkCardOp != null ? item.pkCardOp : 30, lyOn: false });
+      const fake = Object.assign({}, item, { type: 'poke', pkView: 'team', w: t.r.w, h: t.r.h, pkSoul: false, pkSrc: '', pkCols: t.cols, pkEmpty: soul || item.pkEmpty !== false, pkCard: true, pkCardOp: item.pkCardOp != null ? item.pkCardOp : 30, lyOn: false });
       fake.pkT = soul ? order[t.i] : item.pkT; fake.pkG = t.i ? item.pkG2 : item.pkG; delete fake.pkT2; delete fake.pkG2;
       if (item.pkLab == null || item.pkLab === '') fake.pkLab = 'nl';
       fake.fontSize = Math.max(11, Math.min(t.r.h * 0.12, t.r.w / t.cols * 0.13, 22 * t.f));
@@ -7890,7 +7890,7 @@ body.v2 #a2Props .field-gap:has(> select[data-act="pkView"]){ display:none; }
       B.forEach((b, j) => { if (!b || used[j]) return; let r = (j < cols.length && !cols[j][1]) ? j : cols.findIndex(c => !c[1]); if (r >= 0) cols[r][1] = b; else cols.push([null, b]); });
       if (item.pkEmpty) while (cols.length < 6) cols.push([null, null]); // leere Plätze als Pokéball: immer 6 Zeilen / Spalten
       cols.forEach((c, i) => list.push({ e: c[0], i, sd: 0 })); cols.forEach((c, i) => list.push({ e: c[1], i, sd: 1 }));
-    } else team.forEach((e, i) => { if (e || item.pkEmpty) list.push({ e, i }); });
+    } else team.forEach((e, i) => { if (e || item.pkEmpty !== false) list.push({ e, i }); }); // Standard: immer alle 6 Plätze
     const n = list.length;
     while (st.tiles.length > n){ const t = st.tiles.pop(); t.el.remove(); }
     if (!n){
@@ -17229,7 +17229,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
   byId('lhSend').addEventListener('click', () => doSave('✔ Gesendet'));
   byId('lhLive').addEventListener('click', () => { const t = byId('liveToggle'); t.checked = true; t.dispatchEvent(new Event('change', { bubbles: true })); });
   // Overlay-Version: Die laufenden Overlays melden sich unter ovstat/<Schlüssel>; hier wird mit der erwarteten Version verglichen.
-  const OVERLAY_EXPECTED = '2026-12-24-1600'; // = OVERLAY_BUILD in overlay.html (bei jeder Overlay-Änderung mit hochzählen)
+  const OVERLAY_EXPECTED = '2026-12-24-1625'; // = OVERLAY_BUILD in overlay.html (bei jeder Overlay-Änderung mit hochzählen)
   const OVS = { key: '', ref: null, data: {} };
   function ovsRender(){
     const bt = byId('ovStat'); if (!bt) return; const now = Date.now(), inst = Object.values(OVS.data || {}).filter(x => x && now - (x.t || 0) < 150000), old = inst.filter(x => String(x.b || '') < OVERLAY_EXPECTED), n = inst.length;
@@ -18818,7 +18818,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
       if (lyEdKey(e)){ e.preventDefault(); e.stopImmediatePropagation(); return; }
       if (e.key === 'Delete' || e.key === 'Backspace' || ((e.ctrlKey || e.metaKey) && /^[dax]$/i.test(e.key)) || /^Arrow/.test(e.key)) e.stopImmediatePropagation();
     }, true);
-    const _ra = renderAll; renderAll = function(){ _ra.apply(this, arguments); try { v2Sync(); } catch (e){} };
+    const _ra = renderAll; renderAll = function(){ if (V2.view === 'run' && overlays[V2.id] && selectedId !== V2.id){ selectedId = V2.id; selectedIds = new Set([V2.id]); } /* der offene Run bleibt ausgewählt, sonst ist „Darstellung“ leer */ _ra.apply(this, arguments); try { v2Sync(); } catch (e){} };
     setInterval(() => { try { v2Sync(); } catch (e){} }, 1500);
     window.addEventListener('resize', () => { if (V2.view === 'run'){ try { setZoom(fitScale()); } catch (e){} } });
     v2Show('home');

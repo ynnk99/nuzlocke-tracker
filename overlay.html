@@ -2361,7 +2361,7 @@
       renderPokeEl(t.rec, fake, k);
     });
     ly.teams.forEach(t => {
-      const fake = Object.assign({}, item, { type: 'poke', pkView: 'team', w: t.r.w, h: t.r.h, pkSoul: false, pkSrc: '', pkCols: t.cols, pkEmpty: !!soul, pkCard: true, pkCardOp: item.pkCardOp != null ? item.pkCardOp : 30, lyOn: false });
+      const fake = Object.assign({}, item, { type: 'poke', pkView: 'team', w: t.r.w, h: t.r.h, pkSoul: false, pkSrc: '', pkCols: t.cols, pkEmpty: soul || item.pkEmpty !== false, pkCard: true, pkCardOp: item.pkCardOp != null ? item.pkCardOp : 30, lyOn: false });
       fake.pkT = soul ? order[t.i] : item.pkT; fake.pkG = t.i ? item.pkG2 : item.pkG; delete fake.pkT2; delete fake.pkG2;
       if (item.pkLab == null || item.pkLab === '') fake.pkLab = 'nl';
       fake.fontSize = Math.max(11, Math.min(t.r.h * 0.12, t.r.w / t.cols * 0.13, 22 * t.f));
@@ -2396,7 +2396,7 @@
       B.forEach((b, j) => { if (!b || used[j]) return; let r = (j < cols.length && !cols[j][1]) ? j : cols.findIndex(c => !c[1]); if (r >= 0) cols[r][1] = b; else cols.push([null, b]); });
       if (item.pkEmpty) while (cols.length < 6) cols.push([null, null]); // leere Plätze als Pokéball: immer 6 Zeilen / Spalten
       cols.forEach((c, i) => list.push({ e: c[0], i, sd: 0 })); cols.forEach((c, i) => list.push({ e: c[1], i, sd: 1 }));
-    } else team.forEach((e, i) => { if (e || item.pkEmpty) list.push({ e, i }); });
+    } else team.forEach((e, i) => { if (e || item.pkEmpty !== false) list.push({ e, i }); }); // Standard: immer alle 6 Plätze
     const n = list.length;
     while (st.tiles.length > n){ const t = st.tiles.pop(); t.el.remove(); }
     if (!n){
@@ -8083,7 +8083,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
   // ---- Aktualisierung per Knopfdruck: Ein Admin löst im Editor „Overlays aktualisieren“ aus (config/overlayRelease/t). Alle laufenden Overlays laden sich dann neu (OBS-Cache-Aktualisierung nicht nötig). ----
   // Läuft gerade eine Spielrunde, wird bis zu 10 Minuten gewartet, damit nichts mitten im Spiel zurückgesetzt wird. Es gibt KEIN automatisches Nachsehen im Hintergrund mehr.
   if (/[?&]solve=1\b/.test(location.search)) window.MM_SOLVE = true; // Admin-Ansicht im Browser (Memory-Lösung); in OBS nicht gesetzt
-  const OVERLAY_BUILD = '2026-12-24-1600';
+  const OVERLAY_BUILD = '2026-12-24-1625';
   // Statusmeldung für den Editor: Diese Quelle meldet ihre Version (ovstat/<Schlüssel>/<Instanz>), damit dort „Overlay aktuell / veraltet“ angezeigt werden kann. Beim Schließen verschwindet der Eintrag.
   (function(){
     if (!HM.obsKey || !HM.db) return;
