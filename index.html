@@ -1224,6 +1224,13 @@ body.v2 #a2Props [data-pkopen]{ display:none; }
 .a2-lp input[type=text], .a2-lp select, #a2LayBody select{ width:100%; }
 .a2-hint{ font-size:12.5px; color:var(--muted); line-height:1.45; margin:8px 0 0; }
 @media (prefers-reduced-motion:reduce){ .a2-sw button:after{ transition:none; } }
+/* Reiter „Design“ */
+#a2Tabs button{ padding:8px 6px; } #a2DesBody .a2-first{ border-top:0; margin-top:0; padding-top:0; } #a2DesBody select, #a2DesBody textarea{ width:100%; } #a2DesBody label > input:not([type=color]), #a2DesBody label > select, #a2DesBody label > textarea{ display:block; margin-top:3px; width:100%; }
+#a2DesBody input[type=color]{ display:block; width:100%; height:34px; margin-top:3px; padding:3px; border:1px solid var(--border); border-radius:8px; background:var(--panel-2); cursor:pointer; } #a2DesBody textarea{ min-height:52px; resize:vertical; }
+.a2-btns{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; } .a2-cols{ display:flex; gap:8px; align-items:flex-end; } .a2-cols label{ flex:1; }
+.a2-thumb{ margin-top:10px; height:110px; border-radius:8px; border:1px solid var(--border); overflow:hidden; background:repeating-conic-gradient(rgba(128,128,140,.25) 0 25%,rgba(128,128,140,.1) 0 50%) 0 0/14px 14px; } .a2-thumb img{ width:100%; height:100%; object-fit:contain; display:block; }
+.lyw[data-k^="txt_"] .lyw-t{ top:auto; bottom:calc(100% + 9px); left:0; max-width:none; }
+.a2-txt{ border:1px solid var(--border); border-radius:10px; padding:4px 10px 10px; margin-top:10px; } .a2-txt .a2-cg label{ margin:4px 0 0; }
 /* Fenster in der Vorschau verschieben und skalieren */
 #lyBar{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 10px; } #lyBar span{ flex:1 1 260px; font-size:12.5px; line-height:1.4; color:var(--muted); } #lyBar button:disabled{ opacity:.45; cursor:default; }
 .ov.ly-other{ visibility:hidden !important; pointer-events:none !important; } .ov.ly-other *{ visibility:hidden !important; pointer-events:none !important; } .ov.ly-ed{ cursor:default; outline:none !important; border-color:transparent; } .ov.ly-ed > .resize-handle{ display:none !important; }
@@ -7667,9 +7674,9 @@ body.v2 #a2Props .field-gap:has(> select[data-act="pkView"]){ display:none; }
   // ---- Eigene Fenster-Anordnung: item.lyPos = { '<Spielerzahl>_<Spieler>_<Bildschirmart>_<Fenster>': {x,y,w,h} } (1920×1080-Pixel); was fehlt, bleibt am Standardplatz ----
   const LY_MIN = 60;
   const lyKey = (n, i, kind, win) => n + '_' + i + '_' + kind + '_' + win;
-  function lyClean(r){
+  function lyClean(r, min){ min = min || LY_MIN;
     if (!r || typeof r !== 'object') return null; const v = ['x', 'y', 'w', 'h'].map(q => Math.round(Number(r[q]))); if (!v.every(isFinite)) return null;
-    const w = Math.max(LY_MIN, Math.min(1920, v[2])), h = Math.max(LY_MIN, Math.min(1080, v[3]));
+    const w = Math.max(min, Math.min(1920, v[2])), h = Math.max(min, Math.min(1080, v[3]));
     return { x: Math.max(0, Math.min(1920 - w, v[0])), y: Math.max(0, Math.min(1080 - h, v[1])), w, h };
   }
   function lyLayout(item, n, kinds){
@@ -7712,6 +7719,69 @@ body.v2 #a2Props .field-gap:has(> select[data-act="pkView"]){ display:none; }
     while (cols.length < 6) cols.push([null, null]);
     return [JSON.stringify(cols.slice(0, 6).map(c => c[0])), JSON.stringify(cols.slice(0, 6).map(c => c[1]))];
   }
+  // ---- Gestaltung des Stream-Layouts: Hintergrundbild, Rahmen für Gameplay/Kamera und eigene Texte (identisch in Editor und OBS-Overlay) ----
+  // Bilder: https-Link oder up:<id> (hochgeladen, als Data-URL in obs/<Schlüssel>/_lybg/<id>)
+  let LYIMG = {};
+  function lyImgSrc(v){ v = String(v || ''); if (v.indexOf('up:') === 0) return LYIMG[v.slice(3)] || ''; return /^https?:\/\//i.test(v) && !isBlockedUrl(v) ? v : ''; }
+  const lyHex = (v, d) => /^#[0-9a-f]{6}$/i.test(v || '') ? v : d, lyNum = (v, d, a, b) => { const x = v == null || v === '' ? NaN : Number(v); return isFinite(x) ? Math.max(a, Math.min(b, x)) : d; };
+  const LY_FRW = { none: 0, line: 3, double: 9, dashed: 5, glow: 5, grad: 8, corner: 8, retro: 14, img: 0 }; // Rahmenstil -> Standarddicke
+  function lyFrOf(item, w){ // w: 'g' = Gameplay, 'c' = Kamera
+    const f = (item.lyFr || {})[w] || {}, s = LY_FRW[f.s] != null ? f.s : item.lyFrame === false ? 'none' : 'line';
+    return { s, c: lyHex(f.c, ''), c2: lyHex(f.c2, '#ff6bb5'), w: lyNum(f.w, LY_FRW[s], 1, 60), r: lyNum(f.r, 10, 0, 300), o: lyNum(f.o, 0, 0, 200), i: f.i || '' };
+  }
+  function lyDrawFrame(el, f, col, k){
+    el.innerHTML = ''; if (f.s === 'none') return; const c = f.c || col, W = Math.max(1, f.w * k), R = f.r * k, add = css => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;inset:0;box-sizing:border-box;border-radius:' + R + 'px;' + css; el.appendChild(d); };
+    if (f.s === 'line' || f.s === 'dashed') add('border:' + W + 'px ' + (f.s === 'line' ? 'solid ' : 'dashed ') + c);
+    else if (f.s === 'double') add('border:' + Math.max(3, W) + 'px double ' + c);
+    else if (f.s === 'glow') add('border:' + W + 'px solid ' + c + ';box-shadow:0 0 ' + W * 2 + 'px ' + c + ',0 0 ' + W * 5 + 'px ' + c + ',inset 0 0 ' + W * 3 + 'px ' + c);
+    else if (f.s === 'grad') add('padding:' + W + 'px;background:linear-gradient(135deg,' + c + ',' + f.c2 + ');-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude');
+    else if (f.s === 'retro') add('box-shadow:inset 0 0 0 ' + W * .3 + 'px #14161f,inset 0 0 0 ' + W * .8 + 'px ' + c + ',inset 0 0 0 ' + W + 'px #14161f');
+    else if (f.s === 'corner') [['top', 'left'], ['top', 'right'], ['bottom', 'left'], ['bottom', 'right']].forEach(q => add('inset:auto;' + q[0] + ':0;' + q[1] + ':0;width:18%;height:auto;aspect-ratio:1;max-height:45%;border-radius:0;border-' + q[0] + '-' + q[1] + '-radius:' + R + 'px;border:0 solid ' + c + ';border-' + q[0] + '-width:' + W + 'px;border-' + q[1] + '-width:' + W + 'px'));
+    else if (f.s === 'img'){ const u = lyImgSrc(f.i); if (!u) return; const im = document.createElement('img'), o = f.o * k; im.alt = ''; im.draggable = false; im.src = u; im.style.cssText = 'position:absolute;max-width:none;max-height:none;object-fit:fill;left:' + -o + 'px;top:' + -o + 'px;width:calc(100% + ' + 2 * o + 'px);height:calc(100% + ' + 2 * o + 'px)'; el.appendChild(im); }
+  }
+  const LY_TMIN = 24;
+  function lyTexts(item){ const T = item.lyTxt || {}; return Object.keys(T).filter(id => T[id] && typeof T[id] === 'object').sort((a, b) => (T[a].o || 0) - (T[b].o || 0) || (a < b ? -1 : 1)).map(id => ({ id, d: T[id], r: lyClean(T[id], LY_TMIN) || { x: 560, y: 40, w: 800, h: 90 } })); }
+  function lyFitText(t, k){ // Schrift so groß wie möglich ins Textfeld einpassen
+    const s = t.span; s.style.fontSize = '100px'; const w = s.offsetWidth, h = s.offsetHeight; if (!(w > 0 && h > 0)) return false;
+    s.style.fontSize = Math.max(1, Math.min((t.r.w * k - (t.d.b ? t.r.h * k * .3 : 0)) / w, t.r.h * k / h) * 100) + 'px'; return true;
+  }
+  function lyDecorate(ly, item, L, k){
+    const fg = lyFrOf(item, 'g'), fc = lyFrOf(item, 'c'), geo = JSON.stringify(L);
+    { // Hintergrund: Farbe oder Bild, die Fenster bleiben ausgespart (sonst würde er eine OBS-Quelle hinter einem leeren Fenster verdecken)
+      const m = item.lyBg === 'dark' || item.lyBg === 'img' ? item.lyBg : '', src = m === 'img' ? lyImgSrc(item.lyImg) : '', on = m === 'dark' || !!src;
+      const sig = JSON.stringify([on, m, item.lyBgCol, item.lyBgFit, k, src.length, src.slice(-80), item.lyImg]), mid = 'lym_' + String(item.id).replace(/[^A-Za-z0-9_-]/g, '');
+      if (ly.bgSig !== sig){
+        ly.bgSig = sig; ly.bgGeo = ''; ly.bg.innerHTML = !on ? '' : '<svg viewBox="0 0 1920 1080" width="' + 1920 * k + '" height="' + 1080 * k + '" style="display:block"><mask id="' + mid + '" maskUnits="userSpaceOnUse" x="0" y="0" width="1920" height="1080"><rect width="1920" height="1080" fill="#fff"/><g></g></mask><g mask="url(#' + mid + ')"><rect width="1920" height="1080" fill="' + lyHex(item.lyBgCol, '#0e1018') + '"/>' + (src ? '<image/><rect width="1920" height="1080" fill="#000"/>' : '') + '</g></svg>';
+        if (src){ const im = ly.bg.querySelector('image'); im.setAttribute('preserveAspectRatio', item.lyBgFit === 'contain' ? 'xMidYMid meet' : item.lyBgFit === 'fill' ? 'none' : 'xMidYMid slice'); im.setAttribute('href', src); }
+      }
+      if (src){ // Regler ändern nur Attribute, das Bild wird nicht neu geladen
+        const im = ly.bg.querySelector('image'), b = lyNum(item.lyBgBlur, 0, 0, 40), z = item.lyBgFit === 'contain' ? 0 : b * 2;
+        im.setAttribute('x', -z); im.setAttribute('y', -z); im.setAttribute('width', 1920 + 2 * z); im.setAttribute('height', 1080 + 2 * z); im.style.filter = b ? 'blur(' + b + 'px)' : ''; im.nextSibling.setAttribute('opacity', lyNum(item.lyBgDim, 0, 0, 90) / 100);
+      }
+      const gs = geo + fg.r + '|' + fc.r;
+      if (on && ly.bgGeo !== gs){ ly.bgGeo = gs; const hole = (r, q) => '<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" rx="' + Math.min(q, r.w / 2, r.h / 2) + '" fill="#000"/>'; ly.bg.querySelector('mask g').innerHTML = L.players.map(p => p.screens.map(r => hole(r, fg.r)).join('') + hole(p.cam, fc.r)).join(''); }
+    }
+    { // Rahmen
+      const sig = JSON.stringify([fg, fc, k, lyImgSrc(fg.i).length, lyImgSrc(fc.i).length]);
+      if (ly.frSig !== sig){ ly.frSig = sig; ly.slots.forEach(s => { const f = s.w === 'c' ? fc : fg; s.e.style.borderRadius = f.r * k + 'px'; lyDrawFrame(s.fr, f, s.col, k); }); }
+    }
+    { // Texte
+      const T = lyTexts(item), sig = JSON.stringify([k, T]);
+      if (ly.txSig !== sig){
+        ly.txSig = sig; ly.tx.innerHTML = ''; let ok = true;
+        const els = T.map(t => {
+          const d = t.d, e = document.createElement('div'), s = document.createElement('span'), c = lyHex(d.c, '#ffffff'), al = d.a === 'l' || d.a === 'r' ? d.a : 'c', pad = d.b ? t.r.h * k * .15 : 0;
+          e.style.cssText = 'position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:' + (al === 'l' ? 'flex-start' : al === 'r' ? 'flex-end' : 'center') + ';left:' + t.r.x * k + 'px;top:' + t.r.y * k + 'px;width:' + t.r.w * k + 'px;height:' + t.r.h * k + 'px;padding:0 ' + pad + 'px;' + (d.b ? 'background:' + hexToRgba(lyHex(d.bc, '#0e1018'), 82) + ';border-radius:' + 12 * k + 'px;' : '');
+          s.style.cssText = 'flex:none;white-space:pre;font-weight:700;line-height:1.2;text-align:' + (al === 'l' ? 'left' : al === 'r' ? 'right' : 'center') + ';color:' + c + ";font-family:'" + String(d.f || 'Lexend').replace(/['"\\<>;]/g, '') + "',sans-serif;" + (d.e === 'none' ? '' : d.e === 'outline' ? '-webkit-text-stroke:.14em #000;paint-order:stroke fill;' : d.e === 'glow' ? 'text-shadow:0 0 .12em ' + c + ',0 0 .35em ' + c + ';' : 'text-shadow:0 .04em .12em rgba(0,0,0,.85);');
+          s.textContent = String(d.t || ''); if (!s.textContent.trim() && LY_EDITOR){ s.textContent = 'Dein Text'; s.style.opacity = '.45'; }
+          e.appendChild(s); ly.tx.appendChild(e); const o = { span: s, r: t.r, d }; if (s.textContent && !lyFitText(o, k)) ok = false; return o;
+        });
+        if (!ok) ly.txSig = ''; // Fläche war noch nicht sichtbar: beim nächsten Zeichnen erneut einpassen
+        const refit = () => els.forEach(t => { if (t.span.isConnected) lyFitText(t, k); }); // Schriften laden erst bei Benutzung
+        if (T.length){ clearTimeout(ly.txT); ly.txT = setTimeout(() => { refit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit); }, 60); clearTimeout(ly.txT2); ly.txT2 = setTimeout(refit, 2500); }
+      }
+    }
+  }
   function renderStreamEl(rec, item, k){
     if (!rec.contentEl || rec.contentEl.dataset.kind !== 'stream'){
       rec.inner.innerHTML = ''; const d = document.createElement('div'); d.dataset.kind = 'stream'; d.style.cssText = 'width:100%;height:100%;position:relative;overflow:hidden;';
@@ -7722,23 +7792,17 @@ body.v2 #a2Props .field-gap:has(> select[data-act="pkView"]){ display:none; }
     // Aufbau nur bei Strukturänderung. Größe und Position der Fenster werden getrennt gesetzt, damit Kamera- und Gameplay-Streams beim Verschieben nicht neu laden.
     const px = v => (v * k) + 'px', pos = (e, r) => { e.style.left = px(r.x); e.style.top = px(r.y); e.style.width = px(r.w); e.style.height = px(r.h); };
     const box = (get, css) => { const e = document.createElement('div'); e.style.cssText = 'position:absolute;box-sizing:border-box;' + (css || ''); ly.place.push(Q => pos(e, get(Q))); return e; };
-    const struct = JSON.stringify([n, kinds, item.lyCam, item.lyGame, item.lyGame2, item.lyDs, item.lyFrame, item.lyBg, item.lyDsSrc, item.lyCrop, item.lyLive, k, LY_EDITOR, item.color, item.fontFamily, item.pkN1, item.pkN2, item.name, item.pkGame, item.lyGName, item.pkAttempt, item.pkBadge, item.pkBadgeMax, item.pkCap, item.pkG, item.pkG2, item.pkB, item.pkB2, item.fontSize]);
-    const en = item.pkLang === 'en', nms = pkNames(item, en), txt = item.color || '#ffffff', ff = "'" + (item.fontFamily || 'Lexend') + "', sans-serif", frame = item.lyFrame !== false, dark = item.lyBg === 'dark';
+    const struct = JSON.stringify([n, kinds, item.lyCam, item.lyGame, item.lyGame2, item.lyDsSrc, item.lyCrop, item.lyLive, k, LY_EDITOR, LY_EDITOR && n > 1 ? [item.pkN1, item.pkN2, item.pkLang] : 0]); // nur was die Fenster selbst betrifft: Orden, Tode, Farben usw. dürfen die Streams nicht neu laden
+    const en = item.pkLang === 'en', nms = pkNames(item, en), txt = item.color || '#ffffff', ff = "'" + (item.fontFamily || 'Lexend') + "', sans-serif";
     const panelBg = 'background:rgba(14,16,24,.82);border-radius:' + px(12) + ';';
     if (ly.struct !== struct){
-      ly.struct = struct; ly.geo = ''; ly.k = k; root.innerHTML = ''; ly.teams = []; ly.stats = []; ly.place = []; root.style.fontFamily = ff; root.style.color = txt; root.style.isolation = 'isolate';
-      if (dark){ // Hintergrund mit Aussparungen (Maske, damit sich Fenster auch überlappen dürfen)
-        const bg = document.createElement('div'), mid = 'lym_' + String(item.id).replace(/[^A-Za-z0-9_-]/g, ''); bg.style.cssText = 'position:absolute;inset:0;'; root.appendChild(bg);
-        ly.place.push(Q => {
-          let holes = ''; Q.players.forEach(p => { p.screens.concat([p.cam]).forEach(r => { holes += '<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" fill="#000"/>'; }); });
-          bg.innerHTML = '<svg viewBox="0 0 1920 1080" width="' + 1920 * k + '" height="' + 1080 * k + '" style="display:block"><mask id="' + mid + '" maskUnits="userSpaceOnUse" x="0" y="0" width="1920" height="1080"><rect width="1920" height="1080" fill="#fff"/>' + holes + '</mask><rect width="1920" height="1080" fill="#0e1018" mask="url(#' + mid + ')"/></svg>';
-        });
-      }
+      ly.struct = struct; ly.geo = ''; ly.k = k; root.innerHTML = ''; ly.teams = []; ly.stats = []; ly.place = []; ly.slots = []; ly.bgSig = ly.frSig = ly.txSig = null; root.style.isolation = 'isolate';
+      const layer = z => { const e = document.createElement('div'); e.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:' + z; root.appendChild(e); return e; }; ly.bg = layer(0); ly.tx = layer(5);
       L.players.forEach((p, i) => {
         const col = LY_PCOL[i], u = urls(i), who = n > 1 ? nms[i] : '';
         const gs = j => Q => Q.players[i].screens[j], gc = Q => Q.players[i].cam;
         const slot = (get, label, url, z) => {
-          const e = box(get, 'overflow:hidden;z-index:' + z + ';border-radius:' + px(10) + ';' + (frame ? 'outline:' + Math.max(1, 3 * k) + 'px solid ' + col + ';outline-offset:-' + Math.max(1, 3 * k) + 'px;' : '')); root.appendChild(e);
+          const e = box(get, 'overflow:hidden;z-index:' + z), fr = box(get, 'pointer-events:none;z-index:' + z); root.appendChild(e); root.appendChild(fr); ly.slots.push({ e, fr, w: z === 2 ? 'c' : 'g', col });
           if (LY_EDITOR){
             e.style.background = 'repeating-linear-gradient(45deg,rgba(60,70,95,.55),rgba(60,70,95,.55) ' + px(14) + ',rgba(70,82,110,.55) ' + px(14) + ',rgba(70,82,110,.55) ' + px(28) + ')'; e.style.display = 'flex'; e.style.alignItems = 'center'; e.style.justifyContent = 'center'; e.style.textAlign = 'center'; e.style.fontWeight = '700'; e.style.lineHeight = '1.25';
             const lab = document.createElement('div'); e.appendChild(lab);
@@ -7774,6 +7838,7 @@ body.v2 #a2Props .field-gap:has(> select[data-act="pkView"]){ display:none; }
       });
     }
     { const geo = JSON.stringify(L); if (ly.geo !== geo){ ly.geo = geo; ly.place.forEach(f => f(L)); } }
+    root.style.fontFamily = ff; root.style.color = txt; lyDecorate(ly, item, L, k);
     ly.stats.forEach(t => { const p = L.players[t.i]; t.r = p.info; t.f = p.infoF; });
     ly.teams.forEach(t => { const p = L.players[t.i]; t.r = { w: p.team.w - 16, h: p.team.h - 12 }; t.cols = p.cols; t.f = p.teamF; });
     // Team-Flächen aktualisieren (nutzen den normalen Tracker-Renderer mit eigenen Daten je Spieler)
@@ -16521,7 +16586,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
     db.ref().update(mirrorObs(up)).catch(err => toast('Fehler: ' + err.message, 'var(--danger-2)'));
   }
   // Live-Modus: Position/Größe schon WÄHREND des Ziehens ans Overlay senden (gedrosselt, nur geänderte Felder)
-  const LIVE_KEYS = ['bAR', 'bAB', 'bAutoW', 'bManW', 'x', 'y', 'w', 'h', 'scale', 'fontSize', 'cropOffsetX', 'cropOffsetY', 'olyCrop', 'lyPos'];
+  const LIVE_KEYS = ['bAR', 'bAB', 'bAutoW', 'bManW', 'x', 'y', 'w', 'h', 'scale', 'fontSize', 'cropOffsetX', 'cropOffsetY', 'olyCrop', 'lyPos', 'lyTxt', 'lyFr', 'lyBgCol', 'lyBgDim', 'lyBgBlur'];
   let livePushAt = 0, livePushT = null;
   function livePush(items){
     if (!liveMode) return;
@@ -16598,6 +16663,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
       if (old){ const fo = await db.ref('obs/' + old + '/_fonts').once('value').then(x => x.val()).catch(() => null); if (fo) ov = Object.assign({}, ov || {}, { _fonts: fo }); }
       if (old){ const hi = await db.ref('obs/' + old + '/_hlimg').once('value').then(x => x.val()).catch(() => null); if (hi) ov = Object.assign({}, ov || {}, { _hlimg: hi }); }
       if (old){ const tr = await db.ref('obs/' + old + '/_trans').once('value').then(x => x.val()).catch(() => null); if (tr) ov = Object.assign({}, ov || {}, { _trans: tr }); }
+      if (old){ const lb = await db.ref('obs/' + old + '/_lybg').once('value').then(x => x.val()).catch(() => null); if (lb) ov = Object.assign({}, ov || {}, { _lybg: lb }); }
       ups['obs/' + key] = ov;
       if (old) ups['obs/' + old] = null;
       await db.ref().update(ups); m.obsKey = key;
@@ -17158,7 +17224,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
   byId('lhSend').addEventListener('click', () => doSave('✔ Gesendet'));
   byId('lhLive').addEventListener('click', () => { const t = byId('liveToggle'); t.checked = true; t.dispatchEvent(new Event('change', { bubbles: true })); });
   // Overlay-Version: Die laufenden Overlays melden sich unter ovstat/<Schlüssel>; hier wird mit der erwarteten Version verglichen.
-  const OVERLAY_EXPECTED = '2026-12-24-0010'; // = OVERLAY_BUILD in overlay.html (bei jeder Overlay-Änderung mit hochzählen)
+  const OVERLAY_EXPECTED = '2026-12-24-1530'; // = OVERLAY_BUILD in overlay.html (bei jeder Overlay-Änderung mit hochzählen)
   const OVS = { key: '', ref: null, data: {} };
   function ovsRender(){
     const bt = byId('ovStat'); if (!bt) return; const now = Date.now(), inst = Object.values(OVS.data || {}).filter(x => x && now - (x.t || 0) < 150000), old = inst.filter(x => String(x.b || '') < OVERLAY_EXPECTED), n = inst.length;
@@ -17933,6 +17999,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
     HL_IMG = {}; { const ok = (streamers[currentSid] || {}).obsKey; if (ok) HL_IMG = (await db.ref('obs/' + ok + '/_hlimg').once('value').then(x => x.val()).catch(() => null)) || {}; HL_IMGV++; }
     Object.values(scenes).forEach(s => { if (!s.visibility) s.visibility = {}; });
     try { migrateSceneGeo(); } catch (e){ console.warn('Szenen-Positionen', e); }
+    LYIMG = {}; { const ok = (streamers[currentSid] || {}).obsKey; if (ok) LYIMG = (await db.ref('obs/' + ok + '/_lybg').once('value').then(x => x.val()).catch(() => null)) || {}; }
     sceneTrans = {}; { const ok = (streamers[currentSid] || {}).obsKey; if (ok) sceneTrans = (await db.ref('obs/' + ok + '/_trans').once('value').then(x => x.val()).catch(() => null)) || {}; }
     try { watchGameState(); } catch (e){ console.warn(e); }
     try { hmLibWatch(); } catch (e){ console.warn(e); }
@@ -18303,7 +18370,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
   document.addEventListener('click', e => { if (e.target.closest('#runsBtn')) runsOpen(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('runsBackdrop') && !e.target.closest('#runsBackdrop')) runsClose(); });
 
-  const a2HTML = "<div id=\"app2\">\n  <header id=\"a2Head\">\n    <div class=\"a2-logo\"><span class=\"a2-ball\"></span>Nuzlocke</div>\n    <button class=\"a2-btn sm\" id=\"a2Back\" type=\"button\" style=\"display:none\">\u2039 Alle Runs</button>\n    <div class=\"a2-sp\"></div>\n    <span class=\"a2-user\" id=\"a2User\"></span>\n    <button class=\"a2-btn sm\" id=\"a2Theme\" type=\"button\" title=\"Hell / Dunkel umschalten\">Hell</button>\n    <button class=\"a2-btn sm\" id=\"a2Out\" type=\"button\">Abmelden</button>\n  </header>\n  <section id=\"a2Home\"></section>\n  <section id=\"a2Run\">\n    <div id=\"a2Bar\"></div>\n    <div id=\"a2Top\">\n      <div class=\"a2-panel\" id=\"a2PrevP\"><h3>Dein Overlay <small>1920 \u00d7 1080, f\u00fcllt sich automatisch mit den Daten dieses Runs</small></h3><div id=\"lyBar\"><span>Fenster anklicken und ziehen. An den Ecken \u00e4nderst du die Gr\u00f6\u00dfe, an den Kanten nur eine Seite.</span><button type=\"button\" class=\"a2-btn sm\" data-lyb=\"undo\" title=\"Letzte \u00c4nderung an der Anordnung zur\u00fccknehmen (Strg+Z)\">R\u00fcckg\u00e4ngig</button><button type=\"button\" class=\"a2-btn sm\" data-lyb=\"reset\" title=\"Alle Fenster an ihren Standardplatz setzen\">Standard-Anordnung</button></div><div id=\"a2Prev\"></div></div>\n      <aside>\n        <div class=\"a2-seg\" id=\"a2Tabs\"><button type=\"button\" class=\"on\" data-tab=\"cam\">Kamera &amp; Gameplay</button><button type=\"button\" data-tab=\"look\">Darstellung</button></div>\n        <div class=\"a2-panel\" id=\"a2Lay\"><div id=\"a2LayBody\"></div></div>\n        <div class=\"a2-panel\" id=\"a2Props\" style=\"display:none\"><div class=\"a2-seg sm\" id=\"a2Sub\"><button type=\"button\" class=\"on\" data-sub=\"team\">Team</button><button type=\"button\" data-sub=\"stats\">Tracker (Orden, Versuch \u2026)</button></div></div>\n      </aside>\n    </div>\n    <div id=\"a2Grid\">\n      <div id=\"a2Main\"></div>\n\n    </div>\n  </section>\n</div>\n";
+  const a2HTML = "<div id=\"app2\">\n  <header id=\"a2Head\">\n    <div class=\"a2-logo\"><span class=\"a2-ball\"></span>Nuzlocke</div>\n    <button class=\"a2-btn sm\" id=\"a2Back\" type=\"button\" style=\"display:none\">\u2039 Alle Runs</button>\n    <div class=\"a2-sp\"></div>\n    <span class=\"a2-user\" id=\"a2User\"></span>\n    <button class=\"a2-btn sm\" id=\"a2Theme\" type=\"button\" title=\"Hell / Dunkel umschalten\">Hell</button>\n    <button class=\"a2-btn sm\" id=\"a2Out\" type=\"button\">Abmelden</button>\n  </header>\n  <section id=\"a2Home\"></section>\n  <section id=\"a2Run\">\n    <div id=\"a2Bar\"></div>\n    <div id=\"a2Top\">\n      <div class=\"a2-panel\" id=\"a2PrevP\"><h3>Dein Overlay <small>1920 \u00d7 1080, f\u00fcllt sich automatisch mit den Daten dieses Runs</small></h3><div id=\"lyBar\"><span>Fenster anklicken und ziehen. An den Ecken \u00e4nderst du die Gr\u00f6\u00dfe, an den Kanten nur eine Seite.</span><button type=\"button\" class=\"a2-btn sm\" data-lyb=\"undo\" title=\"Letzte \u00c4nderung an der Anordnung zur\u00fccknehmen (Strg+Z)\">R\u00fcckg\u00e4ngig</button><button type=\"button\" class=\"a2-btn sm\" data-lyb=\"reset\" title=\"Alle Fenster an ihren Standardplatz setzen\">Standard-Anordnung</button></div><div id=\"a2Prev\"></div></div>\n      <aside>\n        <div class=\"a2-seg\" id=\"a2Tabs\"><button type=\"button\" class=\"on\" data-tab=\"cam\">Kamera &amp; Gameplay</button><button type=\"button\" data-tab=\"design\">Design</button><button type=\"button\" data-tab=\"look\">Darstellung</button></div>\n        <div class=\"a2-panel\" id=\"a2Lay\"><div id=\"a2LayBody\"></div></div>\n        <div class=\"a2-panel\" id=\"a2Des\" style=\"display:none\"><div id=\"a2DesBody\"></div></div>\n        <div class=\"a2-panel\" id=\"a2Props\" style=\"display:none\"><div class=\"a2-seg sm\" id=\"a2Sub\"><button type=\"button\" class=\"on\" data-sub=\"team\">Team</button><button type=\"button\" data-sub=\"stats\">Tracker (Orden, Versuch \u2026)</button></div></div>\n      </aside>\n    </div>\n    <div id=\"a2Grid\">\n      <div id=\"a2Main\"></div>\n\n    </div>\n  </section>\n</div>\n";
   // ===================== Nuzlocke-Tracker: eigene Oberfläche (Run-Übersicht + Run-Ansicht) =====================
   const V2 = { on: false, view: 'home', id: null, filter: 'active', del: null, sig: '' };
   const GCOL = { rb:'#c0392b', gs:'#b8902b', rse:'#a83a4a', em:'#2a8a5c', frlg:'#d2552b', hgss:'#8a7a1f', dpp:'#5a78b5', pt:'#5b6b86', bw:'#444b5c', b2w2:'#3a6ea8', xy:'#2c6fb6', oras:'#b53a3a', sm:'#d98a1f', usum:'#7a4aa8', lgpe:'#b8921f', swsh:'#2e86c1', la:'#6b5b45', sv:'#7a2fa0' };
@@ -18344,7 +18411,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
       '<div class="a2-shelf">' + list.map(a2Card).join('') + (f === 'arch' ? (list.length ? '' : '<p class="a2-sub">Noch nichts archiviert.</p>') : '<button type="button" class="a2-empty" data-hnew><i>+</i>Neuen Run starten<small style="font-weight:400">Spiel wählen, Solo oder Soul Link</small></button>') + '</div>';
     try { pkImgFix(h); } catch (e){}
   }
-  function a2Tab(t){ V2.tab = t; a2('a2Lay').style.display = t === 'cam' ? '' : 'none'; a2('a2Props').style.display = t === 'look' ? '' : 'none'; a2('a2Tabs').querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); if (t === 'look'){ const it = overlays[V2.id]; if (it && it.pkView !== 'stats') it.pkView = 'team'; a2SubSync(); try { renderAll(); } catch (e){} } }
+  function a2Tab(t){ V2.tab = t; a2('a2Lay').style.display = t === 'cam' ? '' : 'none'; a2('a2Des').style.display = t === 'design' ? '' : 'none'; if (t === 'design' && overlays[V2.id]) a2RenderDes(overlays[V2.id], true); a2('a2Props').style.display = t === 'look' ? '' : 'none'; a2('a2Tabs').querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); if (t === 'look'){ const it = overlays[V2.id]; if (it && it.pkView !== 'stats') it.pkView = 'team'; a2SubSync(); try { renderAll(); } catch (e){} } }
   function a2SubSync(){ const it = overlays[V2.id]; a2('a2Sub').querySelectorAll('[data-sub]').forEach(b => b.classList.toggle('on', b.dataset.sub === (it && it.pkView === 'stats' ? 'stats' : 'team'))); }
   function a2RenderBar(it){
     const s = runStats(it), gm = runGameName(it);
@@ -18408,17 +18475,23 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
       p.screens.forEach((r, j) => add('s' + j, p.kind === 'ds' ? (j ? 'Bottom-Screen' : 'Top-Screen') : 'Gameplay', r, 1, true));
       add('cam', 'Kamera', p.cam, 2, true); add('info', 'Run-Tracker', p.info, 3, false); add('team', 'Team', p.team, 4, false);
     });
+    lyTexts(it).forEach(t => out.push({ key: 'txt_' + t.id, name: 'Text' + (t.d.t ? ' · ' + String(t.d.t).replace(/\s+/g, ' ').slice(0, 24) : ''), r: t.r, z: 5, ratio: true, min: LY_TMIN }));
     return out;
   }
   const lyEdFull = it => it.x === 0 && it.y === 0 && it.w === 1920 && it.h === 1080;
-  function lyEdSet(it, key, r){ it.lyPos = Object.assign({}, it.lyPos || {}, { [key]: { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) } }); renderCanvas(); livePush([it]); }
-  function lyEdRemember(it, prev){ const u = LYED.undo[it.id] || (LYED.undo[it.id] = []); u.push(prev || null); if (u.length > 50) u.shift(); }
-  function lyEdRestore(it, prev){ if (prev && Object.keys(prev).length) it.lyPos = prev; else delete it.lyPos; }
+  function lyEdSet(it, key, r){
+    const g = { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) };
+    if (key.indexOf('txt_') === 0) lySetTx(it, key.slice(4), g); else it.lyPos = Object.assign({}, it.lyPos || {}, { [key]: g });
+    renderCanvas(); livePush([it]);
+  }
+  const lyEdShot = it => ({ p: it.lyPos || null, t: lyTexts(it).map(t => [t.id, t.r]) }); // nur Lage und Größe, Textinhalte bleiben beim Rückgängigmachen erhalten
+  function lyEdRemember(it, shot){ const u = LYED.undo[it.id] || (LYED.undo[it.id] = []); u.push(shot); if (u.length > 50) u.shift(); }
+  function lyEdRestore(it, shot){ if (shot.p && Object.keys(shot.p).length) it.lyPos = shot.p; else delete it.lyPos; shot.t.forEach(q => lySetTx(it, q[0], q[1])); }
   function lyEdUndo(it){ const u = LYED.undo[it.id]; if (LYED.drag || !u || !u.length) return; lyEdRestore(it, u.pop()); renderCanvas(); scheduleSave(); }
   function lyEdReset(it){
-    const keys = lyEdWins(it).map(w => w.key), prev = it.lyPos, next = Object.assign({}, prev || {}); let ch = !lyEdFull(it);
+    const keys = lyEdWins(it).map(w => w.key), prev = lyEdShot(it), next = Object.assign({}, it.lyPos || {}); let ch = !lyEdFull(it);
     keys.forEach(q => { if (next[q]){ delete next[q]; ch = true; } }); if (!ch || LYED.drag) return;
-    lyEdRemember(it, prev); lyEdRestore(it, next); it.x = 0; it.y = 0; it.w = 1920; it.h = 1080; LYED.sel = null; renderCanvas(); scheduleSave();
+    lyEdRemember(it, prev); lyEdRestore(it, { p: next, t: [] }); it.x = 0; it.y = 0; it.w = 1920; it.h = 1080; LYED.sel = null; renderCanvas(); scheduleSave();
   }
   function lyEdSync(item, rec){
     if (!rec) return; const other = V2.on && V2.view === 'run' && item.id !== V2.id, on = V2.on && !!item.lyOn && !other; rec.el.classList.toggle('ly-ed', on); rec.el.classList.toggle('ly-other', other); // andere Runs nicht durchscheinen lassen
@@ -18430,6 +18503,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
       root = rec.lyed = document.createElement('div'); root.className = 'lyed'; rec.el.appendChild(root);
       ['mousedown', 'dblclick'].forEach(t => root.addEventListener(t, e => { if (e.button !== 1) e.stopPropagation(); })); // das Overlay als Ganzes bleibt stehen
       root.addEventListener('pointerdown', e => lyEdDown(e, item.id, root));
+      root.addEventListener('dblclick', e => { const w = e.target.closest('.lyw'); if (w && w.dataset.k.indexOf('txt_') === 0) lyDesFocus(w.dataset.k.slice(4)); });
       root.addEventListener('focusin', e => { const w = e.target.closest('.lyw'); if (w && LYED.sel !== w.dataset.k){ LYED.sel = w.dataset.k; lyEdMark(root); } });
     }
     if (root._sig !== sig){
@@ -18450,7 +18524,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
     if (!el){ LYED.sel = null; lyEdMark(root); if (document.activeElement && root.contains(document.activeElement)) document.activeElement.blur(); return; }
     e.preventDefault(); el.focus({ preventScroll: true }); LYED.sel = el.dataset.k; lyEdMark(root);
     const wins = lyEdWins(it), me = wins.find(w => w.key === el.dataset.k); if (!me) return;
-    const dir = (e.target.closest('.lyh') || { dataset: {} }).dataset.d || '', r0 = me.r, prev = it.lyPos, sx = e.clientX, sy = e.clientY, sc = SCALE, others = wins.filter(w => w !== me).map(w => w.r);
+    const dir = (e.target.closest('.lyh') || { dataset: {} }).dataset.d || '', r0 = me.r, prev = lyEdShot(it), MIN = me.min || LY_MIN, sx = e.clientX, sy = e.clientY, sc = SCALE, others = wins.filter(w => w !== me).map(w => w.r);
     // Einrastlinien: Bildrand, 24px-Rand, Mitte sowie Kanten der anderen Fenster (bündig oder mit 24px Abstand)
     const lines = (size, a, b) => { const o = [0, 24, size / 2, size - 24, size]; others.forEach(r => o.push(r[a], r[a] + r[b], r[a] - 24, r[a] + r[b] + 24)); return o; };
     const X = lines(1920, 'x', 'w'), Y = lines(1080, 'y', 'h'), tol = 7 / sc;
@@ -18463,7 +18537,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
     function size(dx, dy, snap, lock){
       const E = dir.includes('e'), W = dir.includes('w'), S = dir.includes('s'), N = dir.includes('n'), R0 = r0.x + r0.w, B0 = r0.y + r0.h; let gx = null, gy = null;
       if (lock && dir.length === 2){ // Seitenverhältnis halten, gegenüberliegende Ecke bleibt stehen
-        const fx = (E ? dx : -dx) / r0.w, fy = (S ? dy : -dy) / r0.h, max = Math.min((E ? 1920 - r0.x : R0) / r0.w, (S ? 1080 - r0.y : B0) / r0.h), min = Math.min(1, Math.max(LY_MIN / r0.w, LY_MIN / r0.h));
+        const fx = (E ? dx : -dx) / r0.w, fy = (S ? dy : -dy) / r0.h, max = Math.min((E ? 1920 - r0.x : R0) / r0.w, (S ? 1080 - r0.y : B0) / r0.h), min = Math.min(1, Math.max(MIN / r0.w, MIN / r0.h));
         let f = cl(1 + (Math.abs(fx) > Math.abs(fy) ? fx : fy), min, max);
         if (snap){
           const qx = near(E ? r0.x + r0.w * f : R0 - r0.w * f, X), qy = near(S ? r0.y + r0.h * f : B0 - r0.h * f, Y);
@@ -18473,8 +18547,8 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
         const w = Math.round(r0.w * f), h = Math.round(r0.h * f); return { r: { x: E ? r0.x : R0 - w, y: S ? r0.y : B0 - h, w, h }, gx, gy };
       }
       let x1 = r0.x, x2 = R0, y1 = r0.y, y2 = B0; const sn = (v, arr, a, b) => { v = cl(v, a, b); const q = snap ? near(v, arr) : null; return q != null && q >= a && q <= b ? [q, q] : [v, null]; };
-      if (E) [x2, gx] = sn(R0 + dx, X, x1 + LY_MIN, 1920); if (W) [x1, gx] = sn(r0.x + dx, X, 0, x2 - LY_MIN);
-      if (S) [y2, gy] = sn(B0 + dy, Y, y1 + LY_MIN, 1080); if (N) [y1, gy] = sn(r0.y + dy, Y, 0, y2 - LY_MIN);
+      if (E) [x2, gx] = sn(R0 + dx, X, x1 + MIN, 1920); if (W) [x1, gx] = sn(r0.x + dx, X, 0, x2 - MIN);
+      if (S) [y2, gy] = sn(B0 + dy, Y, y1 + MIN, 1080); if (N) [y1, gy] = sn(r0.y + dy, Y, 0, y2 - MIN);
       return { r: { x: x1, y: y1, w: x2 - x1, h: y2 - y1 }, gx, gy };
     }
     let moved = false; LYED.drag = me.key;
@@ -18499,9 +18573,97 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z'){ lyEdUndo(it); return true; }
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d || e.ctrlKey || e.metaKey || e.altKey) return false;
     const me = lyEdWins(it).find(q => q.key === w.dataset.k); if (!me) return false; const st = e.shiftKey ? 10 : 1, now = Date.now(), tag = it.id + me.key;
-    if (now - lyKeyAt > 800 || lyKeyId !== tag) lyEdRemember(it, it.lyPos); lyKeyAt = now; lyKeyId = tag;
+    if (now - lyKeyAt > 800 || lyKeyId !== tag) lyEdRemember(it, lyEdShot(it)); lyKeyAt = now; lyKeyId = tag;
     lyEdSet(it, me.key, { x: Math.max(0, Math.min(1920 - me.r.w, me.r.x + d[0] * st)), y: Math.max(0, Math.min(1080 - me.r.h, me.r.y + d[1] * st)), w: me.r.w, h: me.r.h }); scheduleSave(); return true;
   }
+
+  // ---- Reiter „Design“: Hintergrund, Rahmen und eigene Texte ----
+  const LY_FRN = [['none', 'Kein Rahmen'], ['line', 'Einfach'], ['double', 'Doppelt'], ['dashed', 'Gestrichelt'], ['glow', 'Leuchtend (Neon)'], ['grad', 'Farbverlauf'], ['corner', 'Nur Ecken'], ['retro', 'Retro-Textbox'], ['img', 'Eigenes Rahmenbild (PNG)']];
+  const lyRefs = it => [it.lyImg, ((it.lyFr || {}).g || {}).i, ((it.lyFr || {}).c || {}).i].filter(v => /^up:/.test(v || ''));
+  function lyGc(refs){ // nicht mehr benutzte hochgeladene Bilder entfernen (kurz warten, bis die Änderung am Run gespeichert ist)
+    if (refs.length) setTimeout(() => { const used = new Set(); Object.values(overlays).forEach(o => lyRefs(o).forEach(r => used.add(r))); const ok = (streamers[currentSid] || {}).obsKey; if (!ok) return;
+      refs.forEach(r => { if (!used.has(r)){ delete LYIMG[r.slice(3)]; db.ref('obs/' + ok + '/_lybg/' + r.slice(3)).remove().catch(() => {}); } }); }, 3000);
+  }
+  async function lyUpload(file){ // verkleinert auf höchstens 1920×1080 und legt das Bild beim Overlay-Schlüssel ab
+    const ok = (streamers[currentSid] || {}).obsKey; if (!ok) throw new Error('Overlay-Schlüssel fehlt, bitte Seite neu laden');
+    if (!/^image\//i.test(file.type || '')) throw new Error('Das ist keine Bilddatei'); if (file.size > 25e6) throw new Error('Die Datei ist zu groß (max. 25 MB)');
+    const raw = () => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(new Error('Das Bild konnte nicht gelesen werden')); r.readAsDataURL(file); });
+    let data = '';
+    if (/gif$/i.test(file.type)){ if (file.size > 3e6) throw new Error('GIFs dürfen höchstens 3 MB groß sein. Größere kannst du als Bild-Link einfügen'); data = await raw(); } // Animation erhalten
+    else {
+      const im = new Image(), u = URL.createObjectURL(file);
+      try { await new Promise((res, rej) => { im.onload = res; im.onerror = () => rej(new Error('Das Bild konnte nicht gelesen werden')); im.src = u; });
+        const w0 = im.naturalWidth || 1920, h0 = im.naturalHeight || 1080; let sc = Math.min(1, 1920 / w0, 1080 / h0);
+        if (sc === 1 && file.size < 6e5 && /(png|jpe?g|webp)$/i.test(file.type)) data = await raw();
+        for (let n = 0; n < 6 && !data; n++){
+          const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w0 * sc)); cv.height = Math.max(1, Math.round(h0 * sc)); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+          const webp = cv.toDataURL('image/webp', .9).indexOf('data:image/webp') === 0, jpg = !webp && /jpe?g$/i.test(file.type); // ohne WebP bleibt PNG, damit Transparenz erhalten bleibt
+          for (let q = .9; q >= .5; q -= .1){ const d = webp ? cv.toDataURL('image/webp', q) : jpg ? cv.toDataURL('image/jpeg', q) : cv.toDataURL('image/png'); if (d.length <= 1.1e6){ data = d; break; } if (!webp && !jpg) break; }
+          sc *= .8;
+        } } finally { URL.revokeObjectURL(u); }
+    }
+    if (!data) throw new Error('Das Bild ist zu groß, bitte ein kleineres verwenden');
+    const id = uid('b'); await db.ref('obs/' + ok + '/_lybg/' + id).set(data); LYIMG[id] = data; return 'up:' + id;
+  }
+  function lyPickImg(it, apply){
+    const i = document.createElement('input'), id = it.id; i.type = 'file'; i.accept = 'image/*';
+    i.onchange = async () => { const f = i.files && i.files[0]; if (!f) return; toast('Bild wird hochgeladen …', 'var(--accent-2)');
+      try { const ref = await lyUpload(f), cur = overlays[id]; if (!cur) return; const old = lyRefs(cur); apply(cur, ref); scheduleSave(); renderAll(); a2RenderDes(cur, true); lyGc(old); toast('✔ Bild eingefügt'); }
+      catch (e){ toast('⚠️ ' + e.message, 'var(--danger-2)'); } };
+    i.click();
+  }
+  const lySetFr = (it, w, o) => { const f = Object.assign({}, (it.lyFr || {})[w] || {}, o); Object.keys(f).forEach(q => { if (f[q] == null) delete f[q]; }); it.lyFr = Object.assign({}, it.lyFr || {}, { [w]: f }); };
+  const lySetTx = (it, id, o) => { if ((it.lyTxt || {})[id]) it.lyTxt = Object.assign({}, it.lyTxt, { [id]: Object.assign({}, it.lyTxt[id], o) }); };
+  function a2RenderDes(it, force){
+    const body = a2('a2DesBody'); if (!body) return;
+    const tx = lyTexts(it), sig = JSON.stringify([it.id, it.lyOn, it.lyBg, it.lyBgCol, it.lyImg, lyImgSrc(it.lyImg).length, it.lyBgFit, it.lyBgDim, it.lyBgBlur, it.lyFrame, it.lyFr, tx.map(t => [t.id, Object.assign({}, t.d, { x: 0, y: 0, w: 0, h: 0 })]), V2.txDel, Object.keys(customFonts).length]);
+    if (body._sig === sig || (!force && body.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && body._id === it.id)) return; body._sig = sig; body._id = it.id;
+    if (!it.lyOn){ body.innerHTML = '<p class="a2-hint" style="margin:0">Hintergrund, Rahmen und Texte gibt es nur im festen Stream-Layout. Schalte es unter „Kamera &amp; Gameplay“ ein.</p>'; return; }
+    const opt = (a, cur) => a.map(o => '<option value="' + o[0] + '"' + (cur === o[0] ? ' selected' : '') + '>' + E(o[1]) + '</option>').join('');
+    const at = (d, x) => 'data-d="' + d + '"' + (x || ''), rng = (lab, d, x, min, max, v, u) => '<label>' + lab + ' (<span>' + v + '</span> ' + u + ')<input type="range" min="' + min + '" max="' + max + '" step="1" value="' + v + '" ' + at(d, x) + '></label>';
+    const col = (lab, d, x, v) => '<label>' + lab + '<input type="color" value="' + v + '" ' + at(d, x) + '></label>', btn = (a, lab, x, cls) => '<button type="button" class="a2-btn sm' + (cls || '') + '" data-da="' + a + '"' + (x || '') + '>' + lab + '</button>';
+    const bg = it.lyBg === 'dark' || it.lyBg === 'img' ? it.lyBg : '', src = lyImgSrc(it.lyImg), up = /^up:/.test(it.lyImg || '');
+    let h = '<div class="a2-lp a2-first"><h4>Hintergrund</h4><select ' + at('bg') + ' aria-label="Hintergrund">' + opt([['', 'Transparent'], ['dark', 'Einfarbig'], ['img', 'Eigenes Bild']], bg) + '</select>';
+    if (bg === 'img'){
+      h += (src ? '<div class="a2-thumb"><img alt="Hintergrundbild" src="' + E(src) + '"></div>' : '') + '<div class="a2-btns">' + btn('bgup', src ? 'Anderes Bild wählen' : 'Bild hochladen', '', src ? '' : ' p') + (it.lyImg ? btn('bgdel', 'Bild entfernen') : '') + '</div>' +
+        '<label>oder Bild-Link<input type="text" ' + at('url') + ' value="' + (up ? '' : E(it.lyImg || '')) + '" placeholder="https://…/bild.jpg" autocomplete="off"></label>';
+      if (src) h += '<label>Anpassung<select ' + at('fit') + '>' + opt([['cover', 'Fläche füllen (Ränder werden beschnitten)'], ['contain', 'Ganzes Bild zeigen'], ['fill', 'Auf die Fläche strecken']], it.lyBgFit || 'cover') + '</select></label>' + rng('Abdunkeln', 'dim', '', 0, 90, lyNum(it.lyBgDim, 0, 0, 90), '%') + rng('Weichzeichnen', 'blur', '', 0, 40, lyNum(it.lyBgBlur, 0, 0, 40), 'px');
+    }
+    if (bg === 'dark' || (bg === 'img' && it.lyBgFit === 'contain')) h += col(bg === 'dark' ? 'Farbe' : 'Farbe neben dem Bild', 'col', '', lyHex(it.lyBgCol, '#0e1018'));
+    if (bg) h += '<p class="a2-hint">Gameplay und Kamera bleiben ausgespart, damit deine OBS-Quellen dahinter sichtbar sind.</p>'; h += '</div>';
+    [['g', 'Rahmen Gameplay'], ['c', 'Rahmen Kamera']].forEach(q => {
+      const w = q[0], f = lyFrOf(it, w), x = ' data-w="' + w + '"', dc = LY_PCOL[0]; h += '<div class="a2-lp"><h4>' + q[1] + '</h4><select ' + at('fs', x) + ' aria-label="' + q[1] + '">' + opt(LY_FRN, f.s) + '</select>';
+      if (f.s === 'img') h += (lyImgSrc(f.i) ? '<div class="a2-thumb"><img alt="Rahmenbild" src="' + E(lyImgSrc(f.i)) + '"></div>' : '') + '<div class="a2-btns">' + btn('frup', lyImgSrc(f.i) ? 'Anderes Rahmenbild wählen' : 'Rahmenbild hochladen', x, lyImgSrc(f.i) ? '' : ' p') + '</div>' + rng('Überstand nach außen', 'fo', x, 0, 200, f.o, 'px') + '<p class="a2-hint">Am besten ein PNG mit durchsichtiger Mitte. Es wird auf die Fenstergröße gezogen.</p>';
+      else if (f.s !== 'none') h += '<div class="a2-cols">' + col(f.c || !it.pkSoul ? 'Farbe' : 'Farbe (je Spieler)', 'fc', x, f.c || dc) + (f.s === 'grad' ? col('Zweite Farbe', 'fc2', x, f.c2) : '') + (f.c ? btn('frcol', 'Standardfarbe', x) : '') + '</div>' + rng('Dicke', 'fw', x, 1, 60, f.w, 'px');
+      h += rng('Runde Ecken', 'fr', x, 0, 300, f.r, 'px') + (w === 'g' ? '<div class="a2-btns">' + btn('frcopy', 'Für Kamera übernehmen') + '</div>' : '') + '</div>';
+    });
+    h += '<div class="a2-lp"><h4>Eigene Texte</h4>' + (tx.length ? '' : '<p class="a2-hint" style="margin-top:0">Zum Beispiel ein Titel für deinen Stream.</p>') + tx.map((t, n) => {
+      const d = t.d, x = ' data-t="' + E(t.id) + '"'; return '<div class="a2-txt"' + x + '><label>Text ' + (n + 1) + '<textarea rows="2" maxlength="300" ' + at('tt', x) + ' placeholder="Dein Text">' + E(d.t || '') + '</textarea></label>' +
+        '<div class="a2-cg"><label>Schriftart<select ' + at('tf', x) + '>' + fontOptionsHtml(d.f || 'Lexend') + '</select></label><label>Effekt<select ' + at('te', x) + '>' + opt([['shadow', 'Schatten'], ['outline', 'Schwarze Kontur'], ['glow', 'Leuchten'], ['none', 'Ohne']], d.e || 'shadow') + '</select></label><label>Ausrichtung<select ' + at('ta', x) + '>' + opt([['l', 'Links'], ['c', 'Mitte'], ['r', 'Rechts']], d.a || 'c') + '</select></label>' +
+        '<label>Textfeld<select ' + at('tb', x) + '>' + opt([['', 'Ohne Fläche'], ['1', 'Mit Farbfläche']], d.b ? '1' : '') + '</select></label>' + col('Textfarbe', 'tc', x, lyHex(d.c, '#ffffff')) + (d.b ? col('Farbe der Fläche', 'tbc', x, lyHex(d.bc, '#0e1018')) : '') + '</div><div class="a2-btns">' + btn('txdel', V2.txDel === t.id ? 'Wirklich löschen?' : 'Text löschen', x, ' danger') + '</div></div>'; }).join('') +
+      '<div class="a2-btns">' + btn('txadd', '+ Text hinzufügen', '', ' p') + '</div>' + (tx.length ? '<p class="a2-hint">Verschieben und vergrößern kannst du Texte direkt in der Vorschau. Die Schrift passt sich dem Feld an.</p>' : '') + '</div>';
+    body.innerHTML = h;
+  }
+  function a2DesInput(it, t, done){ // done = Eingabe abgeschlossen (speichern), sonst nur Live-Vorschau
+    const d = t.dataset.d, w = t.dataset.w, id = t.dataset.t, v = t.value; if (!d) return; const old = lyRefs(it);
+    if (d === 'bg') it.lyBg = v; else if (d === 'col') it.lyBgCol = v; else if (d === 'fit') it.lyBgFit = v; else if (d === 'dim') it.lyBgDim = +v; else if (d === 'blur') it.lyBgBlur = +v;
+    else if (d === 'url'){ if (!done) return; const u = v.trim(); if (!u && /^up:/.test(it.lyImg || '')) return; if (u && !/^https?:\/\//i.test(u)){ toast('⚠️ Der Bild-Link muss mit https:// beginnen', 'var(--danger-2)'); return; } it.lyImg = u; }
+    else if (d === 'fs') lySetFr(it, w, { s: v, w: null }); else if (d === 'fc') lySetFr(it, w, { c: v }); else if (d === 'fc2') lySetFr(it, w, { c2: v }); else if (d === 'fw') lySetFr(it, w, { w: +v }); else if (d === 'fr') lySetFr(it, w, { r: +v }); else if (d === 'fo') lySetFr(it, w, { o: +v });
+    else if (d === 'tt') lySetTx(it, id, { t: v }); else if (d === 'tf') lySetTx(it, id, { f: v }); else if (d === 'te') lySetTx(it, id, { e: v }); else if (d === 'ta') lySetTx(it, id, { a: v }); else if (d === 'tb') lySetTx(it, id, { b: v ? 1 : 0 }); else if (d === 'tc') lySetTx(it, id, { c: v }); else if (d === 'tbc') lySetTx(it, id, { bc: v });
+    if (t.type === 'range'){ const s = t.parentNode.querySelector('span'); if (s) s.textContent = v; }
+    renderCanvas(); if (!done){ livePush([it]); return; } scheduleSave(); if (d === 'url') lyGc(old); if (t.tagName === 'SELECT' || d === 'url' || d === 'fc') a2RenderDes(it, true);
+  }
+  function a2DesClick(it, b){
+    const a = b.dataset.da, w = b.dataset.w, id = b.dataset.t, old = lyRefs(it); if (a !== 'txdel') V2.txDel = null;
+    if (a === 'bgup') return lyPickImg(it, (o, ref) => { o.lyImg = ref; o.lyBg = 'img'; });
+    if (a === 'frup') return lyPickImg(it, (o, ref) => lySetFr(o, w, { i: ref, s: 'img' }));
+    if (a === 'bgdel') it.lyImg = ''; else if (a === 'frcol') lySetFr(it, w, { c: '' });
+    else if (a === 'frcopy') it.lyFr = Object.assign({}, it.lyFr || {}, { c: Object.assign({}, (it.lyFr || {}).g || {}, { s: lyFrOf(it, 'g').s }) });
+    else if (a === 'txadd'){ const nid = uid('t'), n = lyTexts(it).length % 6; it.lyTxt = Object.assign({}, it.lyTxt || {}, { [nid]: { t: '', o: Date.now(), x: 560, y: 40 + n * 100, w: 800, h: 90 } }); LYED.sel = 'txt_' + nid; V2.txNew = nid; }
+    else if (a === 'txdel'){ if (V2.txDel !== id){ V2.txDel = id; a2RenderDes(it, true); setTimeout(() => { if (V2.txDel === id){ V2.txDel = null; const c = overlays[V2.id]; if (c) a2RenderDes(c); } }, 4000); return; } V2.txDel = null; const T = Object.assign({}, it.lyTxt || {}); delete T[id]; if (Object.keys(T).length) it.lyTxt = T; else delete it.lyTxt; }
+    renderCanvas(); scheduleSave(); a2RenderDes(it, true); lyGc(old); if (V2.txNew){ const n = V2.txNew; V2.txNew = null; lyDesFocus(n); }
+  }
+  function lyDesFocus(id){ a2Tab('design'); const t = a2('a2DesBody').querySelector('textarea[data-t="' + id + '"]'); if (t){ t.focus({ preventScroll: true }); t.scrollIntoView({ block: 'nearest' }); } }
 
   // ---- Stream-Layout-Einstellungen in der Run-Ansicht ----
   const LY_KOPT = [['', 'Automatisch (nach Spiel)'], ['gba', 'GBA / GB · ein Bildschirm (3:2)'], ['ds', 'DS / 3DS · zwei Bildschirme'], ['wide', 'Switch / PC · ein Bildschirm (16:9)']];
@@ -18533,8 +18695,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
       }
       if (anyDs) h += '<div class="a2-lp"><label>DS-Bild kommt als …</label><select data-lyds><option value="v"' + (!it.lyDsSrc || it.lyDsSrc === 'v' ? ' selected' : '') + '>eine Quelle, Screens übereinander</option><option value="h"' + (it.lyDsSrc === 'h' ? ' selected' : '') + '>eine Quelle, Screens nebeneinander</option><option value="two"' + (it.lyDsSrc === 'two' ? ' selected' : '') + '>zwei getrennte Quellen</option></select></div>';
       h += '<div class="a2-lp"><div class="a2-sw" style="padding-bottom:4px"><span>Live-Bild in der Vorschau (zum Einstellen)</span><button type="button" class="' + (it.lyLive ? 'on' : '') + '" data-ly="live" role="switch" aria-checked="' + !!it.lyLive + '" aria-label="Live-Bild"></button></div></div>' +
-        '<div class="a2-lp"><div class="a2-sw" style="padding-bottom:4px"><span>Farbige Rahmen um die Fenster</span><button type="button" class="' + (it.lyFrame !== false ? 'on' : '') + '" data-ly="frame" role="switch" aria-checked="' + (it.lyFrame !== false) + '" aria-label="Rahmen"></button></div>' +
-        '<label>Hintergrund</label><select data-lybg><option value=""' + (it.lyBg !== 'dark' ? ' selected' : '') + '>Transparent</option><option value="dark"' + (it.lyBg === 'dark' ? ' selected' : '') + '>Dunkel (mit Fenstern ausgespart)</option></select>' +
+        '<div class="a2-lp"><p class="a2-hint" style="margin-top:0">Hintergrund, Rahmen und eigene Texte findest du im Reiter „Design“.</p>' +
         '<p class="a2-hint">Optional: Ansichtslinks aus VDO.Ninja. Team, Orden, Tode und Level-Cap füllen sich von selbst. Ist ein Link leer, bleibt das Fenster durchsichtig, dann legst du deine OBS-Quelle dahinter. Die Vorschau zeigt Platzhalter. Mit „Live-Bild“ siehst du dort die echten Streams (ohne Ton).</p></div>';
     }
     body.innerHTML = h;
@@ -18587,7 +18748,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
       else if (a === 'unarch'){ it.pkArch = false; scheduleSave(); renderAll(); }
       else if (a === 'del'){
         if (V2.del !== it.id){ V2.del = it.id; a2RenderHome(); setTimeout(() => { if (V2.del === it.id){ V2.del = null; a2RenderHome(); } }, 4000); return; }
-        V2.del = null; deleteOverlayItem(it); renderAll(); scheduleSave();
+        V2.del = null; const gone = lyRefs(it); deleteOverlayItem(it); lyGc(gone); renderAll(); scheduleSave();
       }
       V2.sig = ''; a2RenderHome();
     });
@@ -18600,6 +18761,9 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
       if (b.dataset.bar === 'obs') a2CopyUrl(it);
     });
     a2('a2Tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; a2Tab(b.dataset.tab); });
+    a2('a2DesBody').addEventListener('click', e => { const b = e.target.closest('[data-da]'), it = overlays[V2.id]; if (b && it) a2DesClick(it, b); });
+    a2('a2DesBody').addEventListener('input', e => { const it = overlays[V2.id]; if (it && e.target.tagName !== 'SELECT') a2DesInput(it, e.target, false); });
+    a2('a2DesBody').addEventListener('change', e => { const it = overlays[V2.id]; if (it) a2DesInput(it, e.target, true); });
     a2('lyBar').addEventListener('click', e => { const b = e.target.closest('[data-lyb]'), it = overlays[V2.id]; if (!b || !it) return; if (b.dataset.lyb === 'undo') lyEdUndo(it); else lyEdReset(it); });
     a2('a2Sub').addEventListener('click', e => { const b = e.target.closest('[data-sub]'); const it = overlays[V2.id]; if (!b || !it) return; it.pkView = b.dataset.sub; V2.sub = b.dataset.sub; a2SubSync(); renderAll(); });
     a2('a2LayBody').addEventListener('click', e => { const b = e.target.closest('[data-ly]'); const it = overlays[V2.id]; if (b && it) a2LayClick(it, b); });
@@ -18622,7 +18786,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
     try { const sv = document.querySelector('#a2Props select[data-act="pkView"]'); const g = sv && sv.closest('.field-gap'); if (g) g.style.display = 'none'; } catch (e){}
     try { runsList().forEach(it => { if (it.lyOn){ const g = (runGameName(it) || '').split(' · ')[0]; if (it.lyGName !== g){ it.lyGName = g; scheduleSave(); } } }); } catch (e){}
     if (V2.view === 'home') a2RenderHome();
-    else { const it = overlays[V2.id]; if (!it) return v2Show('home'); a2RenderBar(it); a2RenderLay(it); }
+    else { const it = overlays[V2.id]; if (!it) return v2Show('home'); a2RenderBar(it); a2RenderLay(it); if (V2.tab === 'design') a2RenderDes(it); }
   }
 
   async function startApp(){

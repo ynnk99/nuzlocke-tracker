@@ -868,6 +868,7 @@
     if (overlays && overlays._scenes){ SCNV = overlays._scenes || {}; overlays = Object.assign({}, overlays); delete overlays._scenes; }
     if (overlays && overlays._groups){ GRPA = overlays._groups || {}; overlays = Object.assign({}, overlays); delete overlays._groups; }
     if (overlays && (overlays._sc || overlays._trans)){ overlays = Object.assign({}, overlays); delete overlays._sc; delete overlays._trans; }
+    if (overlays && overlays._lybg){ overlays = Object.assign({}, overlays); delete overlays._lybg; }
     if (overlays && overlays._fonts){ loadCustomFonts(overlays._fonts); overlays = Object.assign({}, overlays); delete overlays._fonts; }
     { const hi = (overlays && overlays._hlimg) || {}, hk = Object.keys(hi).join(','); if (hk !== HL_IMGK){ HL_IMGK = hk; HL_IMGV++; } HL_IMG = hi; if (overlays && overlays._hlimg){ overlays = Object.assign({}, overlays); delete overlays._hlimg; } }
     // Eigene Layer-URL (?l=<id>): nur dieser Layer. Normale URL: Layer mit eigener URL (linkSolo) weglassen.
@@ -2183,9 +2184,9 @@
   // ---- Eigene Fenster-Anordnung: item.lyPos = { '<Spielerzahl>_<Spieler>_<Bildschirmart>_<Fenster>': {x,y,w,h} } (1920×1080-Pixel); was fehlt, bleibt am Standardplatz ----
   const LY_MIN = 60;
   const lyKey = (n, i, kind, win) => n + '_' + i + '_' + kind + '_' + win;
-  function lyClean(r){
+  function lyClean(r, min){ min = min || LY_MIN;
     if (!r || typeof r !== 'object') return null; const v = ['x', 'y', 'w', 'h'].map(q => Math.round(Number(r[q]))); if (!v.every(isFinite)) return null;
-    const w = Math.max(LY_MIN, Math.min(1920, v[2])), h = Math.max(LY_MIN, Math.min(1080, v[3]));
+    const w = Math.max(min, Math.min(1920, v[2])), h = Math.max(min, Math.min(1080, v[3]));
     return { x: Math.max(0, Math.min(1920 - w, v[0])), y: Math.max(0, Math.min(1080 - h, v[1])), w, h };
   }
   function lyLayout(item, n, kinds){
@@ -2228,6 +2229,69 @@
     while (cols.length < 6) cols.push([null, null]);
     return [JSON.stringify(cols.slice(0, 6).map(c => c[0])), JSON.stringify(cols.slice(0, 6).map(c => c[1]))];
   }
+  // ---- Gestaltung des Stream-Layouts: Hintergrundbild, Rahmen für Gameplay/Kamera und eigene Texte (identisch in Editor und OBS-Overlay) ----
+  // Bilder: https-Link oder up:<id> (hochgeladen, als Data-URL in obs/<Schlüssel>/_lybg/<id>)
+  let LYIMG = {};
+  function lyImgSrc(v){ v = String(v || ''); if (v.indexOf('up:') === 0) return LYIMG[v.slice(3)] || ''; return /^https?:\/\//i.test(v) && !isBlockedUrl(v) ? v : ''; }
+  const lyHex = (v, d) => /^#[0-9a-f]{6}$/i.test(v || '') ? v : d, lyNum = (v, d, a, b) => { const x = v == null || v === '' ? NaN : Number(v); return isFinite(x) ? Math.max(a, Math.min(b, x)) : d; };
+  const LY_FRW = { none: 0, line: 3, double: 9, dashed: 5, glow: 5, grad: 8, corner: 8, retro: 14, img: 0 }; // Rahmenstil -> Standarddicke
+  function lyFrOf(item, w){ // w: 'g' = Gameplay, 'c' = Kamera
+    const f = (item.lyFr || {})[w] || {}, s = LY_FRW[f.s] != null ? f.s : item.lyFrame === false ? 'none' : 'line';
+    return { s, c: lyHex(f.c, ''), c2: lyHex(f.c2, '#ff6bb5'), w: lyNum(f.w, LY_FRW[s], 1, 60), r: lyNum(f.r, 10, 0, 300), o: lyNum(f.o, 0, 0, 200), i: f.i || '' };
+  }
+  function lyDrawFrame(el, f, col, k){
+    el.innerHTML = ''; if (f.s === 'none') return; const c = f.c || col, W = Math.max(1, f.w * k), R = f.r * k, add = css => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;inset:0;box-sizing:border-box;border-radius:' + R + 'px;' + css; el.appendChild(d); };
+    if (f.s === 'line' || f.s === 'dashed') add('border:' + W + 'px ' + (f.s === 'line' ? 'solid ' : 'dashed ') + c);
+    else if (f.s === 'double') add('border:' + Math.max(3, W) + 'px double ' + c);
+    else if (f.s === 'glow') add('border:' + W + 'px solid ' + c + ';box-shadow:0 0 ' + W * 2 + 'px ' + c + ',0 0 ' + W * 5 + 'px ' + c + ',inset 0 0 ' + W * 3 + 'px ' + c);
+    else if (f.s === 'grad') add('padding:' + W + 'px;background:linear-gradient(135deg,' + c + ',' + f.c2 + ');-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude');
+    else if (f.s === 'retro') add('box-shadow:inset 0 0 0 ' + W * .3 + 'px #14161f,inset 0 0 0 ' + W * .8 + 'px ' + c + ',inset 0 0 0 ' + W + 'px #14161f');
+    else if (f.s === 'corner') [['top', 'left'], ['top', 'right'], ['bottom', 'left'], ['bottom', 'right']].forEach(q => add('inset:auto;' + q[0] + ':0;' + q[1] + ':0;width:18%;height:auto;aspect-ratio:1;max-height:45%;border-radius:0;border-' + q[0] + '-' + q[1] + '-radius:' + R + 'px;border:0 solid ' + c + ';border-' + q[0] + '-width:' + W + 'px;border-' + q[1] + '-width:' + W + 'px'));
+    else if (f.s === 'img'){ const u = lyImgSrc(f.i); if (!u) return; const im = document.createElement('img'), o = f.o * k; im.alt = ''; im.draggable = false; im.src = u; im.style.cssText = 'position:absolute;max-width:none;max-height:none;object-fit:fill;left:' + -o + 'px;top:' + -o + 'px;width:calc(100% + ' + 2 * o + 'px);height:calc(100% + ' + 2 * o + 'px)'; el.appendChild(im); }
+  }
+  const LY_TMIN = 24;
+  function lyTexts(item){ const T = item.lyTxt || {}; return Object.keys(T).filter(id => T[id] && typeof T[id] === 'object').sort((a, b) => (T[a].o || 0) - (T[b].o || 0) || (a < b ? -1 : 1)).map(id => ({ id, d: T[id], r: lyClean(T[id], LY_TMIN) || { x: 560, y: 40, w: 800, h: 90 } })); }
+  function lyFitText(t, k){ // Schrift so groß wie möglich ins Textfeld einpassen
+    const s = t.span; s.style.fontSize = '100px'; const w = s.offsetWidth, h = s.offsetHeight; if (!(w > 0 && h > 0)) return false;
+    s.style.fontSize = Math.max(1, Math.min((t.r.w * k - (t.d.b ? t.r.h * k * .3 : 0)) / w, t.r.h * k / h) * 100) + 'px'; return true;
+  }
+  function lyDecorate(ly, item, L, k){
+    const fg = lyFrOf(item, 'g'), fc = lyFrOf(item, 'c'), geo = JSON.stringify(L);
+    { // Hintergrund: Farbe oder Bild, die Fenster bleiben ausgespart (sonst würde er eine OBS-Quelle hinter einem leeren Fenster verdecken)
+      const m = item.lyBg === 'dark' || item.lyBg === 'img' ? item.lyBg : '', src = m === 'img' ? lyImgSrc(item.lyImg) : '', on = m === 'dark' || !!src;
+      const sig = JSON.stringify([on, m, item.lyBgCol, item.lyBgFit, k, src.length, src.slice(-80), item.lyImg]), mid = 'lym_' + String(item.id).replace(/[^A-Za-z0-9_-]/g, '');
+      if (ly.bgSig !== sig){
+        ly.bgSig = sig; ly.bgGeo = ''; ly.bg.innerHTML = !on ? '' : '<svg viewBox="0 0 1920 1080" width="' + 1920 * k + '" height="' + 1080 * k + '" style="display:block"><mask id="' + mid + '" maskUnits="userSpaceOnUse" x="0" y="0" width="1920" height="1080"><rect width="1920" height="1080" fill="#fff"/><g></g></mask><g mask="url(#' + mid + ')"><rect width="1920" height="1080" fill="' + lyHex(item.lyBgCol, '#0e1018') + '"/>' + (src ? '<image/><rect width="1920" height="1080" fill="#000"/>' : '') + '</g></svg>';
+        if (src){ const im = ly.bg.querySelector('image'); im.setAttribute('preserveAspectRatio', item.lyBgFit === 'contain' ? 'xMidYMid meet' : item.lyBgFit === 'fill' ? 'none' : 'xMidYMid slice'); im.setAttribute('href', src); }
+      }
+      if (src){ // Regler ändern nur Attribute, das Bild wird nicht neu geladen
+        const im = ly.bg.querySelector('image'), b = lyNum(item.lyBgBlur, 0, 0, 40), z = item.lyBgFit === 'contain' ? 0 : b * 2;
+        im.setAttribute('x', -z); im.setAttribute('y', -z); im.setAttribute('width', 1920 + 2 * z); im.setAttribute('height', 1080 + 2 * z); im.style.filter = b ? 'blur(' + b + 'px)' : ''; im.nextSibling.setAttribute('opacity', lyNum(item.lyBgDim, 0, 0, 90) / 100);
+      }
+      const gs = geo + fg.r + '|' + fc.r;
+      if (on && ly.bgGeo !== gs){ ly.bgGeo = gs; const hole = (r, q) => '<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" rx="' + Math.min(q, r.w / 2, r.h / 2) + '" fill="#000"/>'; ly.bg.querySelector('mask g').innerHTML = L.players.map(p => p.screens.map(r => hole(r, fg.r)).join('') + hole(p.cam, fc.r)).join(''); }
+    }
+    { // Rahmen
+      const sig = JSON.stringify([fg, fc, k, lyImgSrc(fg.i).length, lyImgSrc(fc.i).length]);
+      if (ly.frSig !== sig){ ly.frSig = sig; ly.slots.forEach(s => { const f = s.w === 'c' ? fc : fg; s.e.style.borderRadius = f.r * k + 'px'; lyDrawFrame(s.fr, f, s.col, k); }); }
+    }
+    { // Texte
+      const T = lyTexts(item), sig = JSON.stringify([k, T]);
+      if (ly.txSig !== sig){
+        ly.txSig = sig; ly.tx.innerHTML = ''; let ok = true;
+        const els = T.map(t => {
+          const d = t.d, e = document.createElement('div'), s = document.createElement('span'), c = lyHex(d.c, '#ffffff'), al = d.a === 'l' || d.a === 'r' ? d.a : 'c', pad = d.b ? t.r.h * k * .15 : 0;
+          e.style.cssText = 'position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:' + (al === 'l' ? 'flex-start' : al === 'r' ? 'flex-end' : 'center') + ';left:' + t.r.x * k + 'px;top:' + t.r.y * k + 'px;width:' + t.r.w * k + 'px;height:' + t.r.h * k + 'px;padding:0 ' + pad + 'px;' + (d.b ? 'background:' + hexToRgba(lyHex(d.bc, '#0e1018'), 82) + ';border-radius:' + 12 * k + 'px;' : '');
+          s.style.cssText = 'flex:none;white-space:pre;font-weight:700;line-height:1.2;text-align:' + (al === 'l' ? 'left' : al === 'r' ? 'right' : 'center') + ';color:' + c + ";font-family:'" + String(d.f || 'Lexend').replace(/['"\\<>;]/g, '') + "',sans-serif;" + (d.e === 'none' ? '' : d.e === 'outline' ? '-webkit-text-stroke:.14em #000;paint-order:stroke fill;' : d.e === 'glow' ? 'text-shadow:0 0 .12em ' + c + ',0 0 .35em ' + c + ';' : 'text-shadow:0 .04em .12em rgba(0,0,0,.85);');
+          s.textContent = String(d.t || ''); if (!s.textContent.trim() && LY_EDITOR){ s.textContent = 'Dein Text'; s.style.opacity = '.45'; }
+          e.appendChild(s); ly.tx.appendChild(e); const o = { span: s, r: t.r, d }; if (s.textContent && !lyFitText(o, k)) ok = false; return o;
+        });
+        if (!ok) ly.txSig = ''; // Fläche war noch nicht sichtbar: beim nächsten Zeichnen erneut einpassen
+        const refit = () => els.forEach(t => { if (t.span.isConnected) lyFitText(t, k); }); // Schriften laden erst bei Benutzung
+        if (T.length){ clearTimeout(ly.txT); ly.txT = setTimeout(() => { refit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit); }, 60); clearTimeout(ly.txT2); ly.txT2 = setTimeout(refit, 2500); }
+      }
+    }
+  }
   function renderStreamEl(rec, item, k){
     if (!rec.contentEl || rec.contentEl.dataset.kind !== 'stream'){
       rec.inner.innerHTML = ''; const d = document.createElement('div'); d.dataset.kind = 'stream'; d.style.cssText = 'width:100%;height:100%;position:relative;overflow:hidden;';
@@ -2238,23 +2302,17 @@
     // Aufbau nur bei Strukturänderung. Größe und Position der Fenster werden getrennt gesetzt, damit Kamera- und Gameplay-Streams beim Verschieben nicht neu laden.
     const px = v => (v * k) + 'px', pos = (e, r) => { e.style.left = px(r.x); e.style.top = px(r.y); e.style.width = px(r.w); e.style.height = px(r.h); };
     const box = (get, css) => { const e = document.createElement('div'); e.style.cssText = 'position:absolute;box-sizing:border-box;' + (css || ''); ly.place.push(Q => pos(e, get(Q))); return e; };
-    const struct = JSON.stringify([n, kinds, item.lyCam, item.lyGame, item.lyGame2, item.lyDs, item.lyFrame, item.lyBg, item.lyDsSrc, item.lyCrop, item.lyLive, k, LY_EDITOR, item.color, item.fontFamily, item.pkN1, item.pkN2, item.name, item.pkGame, item.lyGName, item.pkAttempt, item.pkBadge, item.pkBadgeMax, item.pkCap, item.pkG, item.pkG2, item.pkB, item.pkB2, item.fontSize]);
-    const en = item.pkLang === 'en', nms = pkNames(item, en), txt = item.color || '#ffffff', ff = "'" + (item.fontFamily || 'Lexend') + "', sans-serif", frame = item.lyFrame !== false, dark = item.lyBg === 'dark';
+    const struct = JSON.stringify([n, kinds, item.lyCam, item.lyGame, item.lyGame2, item.lyDsSrc, item.lyCrop, item.lyLive, k, LY_EDITOR, LY_EDITOR && n > 1 ? [item.pkN1, item.pkN2, item.pkLang] : 0]); // nur was die Fenster selbst betrifft: Orden, Tode, Farben usw. dürfen die Streams nicht neu laden
+    const en = item.pkLang === 'en', nms = pkNames(item, en), txt = item.color || '#ffffff', ff = "'" + (item.fontFamily || 'Lexend') + "', sans-serif";
     const panelBg = 'background:rgba(14,16,24,.82);border-radius:' + px(12) + ';';
     if (ly.struct !== struct){
-      ly.struct = struct; ly.geo = ''; ly.k = k; root.innerHTML = ''; ly.teams = []; ly.stats = []; ly.place = []; root.style.fontFamily = ff; root.style.color = txt; root.style.isolation = 'isolate';
-      if (dark){ // Hintergrund mit Aussparungen (Maske, damit sich Fenster auch überlappen dürfen)
-        const bg = document.createElement('div'), mid = 'lym_' + String(item.id).replace(/[^A-Za-z0-9_-]/g, ''); bg.style.cssText = 'position:absolute;inset:0;'; root.appendChild(bg);
-        ly.place.push(Q => {
-          let holes = ''; Q.players.forEach(p => { p.screens.concat([p.cam]).forEach(r => { holes += '<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" fill="#000"/>'; }); });
-          bg.innerHTML = '<svg viewBox="0 0 1920 1080" width="' + 1920 * k + '" height="' + 1080 * k + '" style="display:block"><mask id="' + mid + '" maskUnits="userSpaceOnUse" x="0" y="0" width="1920" height="1080"><rect width="1920" height="1080" fill="#fff"/>' + holes + '</mask><rect width="1920" height="1080" fill="#0e1018" mask="url(#' + mid + ')"/></svg>';
-        });
-      }
+      ly.struct = struct; ly.geo = ''; ly.k = k; root.innerHTML = ''; ly.teams = []; ly.stats = []; ly.place = []; ly.slots = []; ly.bgSig = ly.frSig = ly.txSig = null; root.style.isolation = 'isolate';
+      const layer = z => { const e = document.createElement('div'); e.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:' + z; root.appendChild(e); return e; }; ly.bg = layer(0); ly.tx = layer(5);
       L.players.forEach((p, i) => {
         const col = LY_PCOL[i], u = urls(i), who = n > 1 ? nms[i] : '';
         const gs = j => Q => Q.players[i].screens[j], gc = Q => Q.players[i].cam;
         const slot = (get, label, url, z) => {
-          const e = box(get, 'overflow:hidden;z-index:' + z + ';border-radius:' + px(10) + ';' + (frame ? 'outline:' + Math.max(1, 3 * k) + 'px solid ' + col + ';outline-offset:-' + Math.max(1, 3 * k) + 'px;' : '')); root.appendChild(e);
+          const e = box(get, 'overflow:hidden;z-index:' + z), fr = box(get, 'pointer-events:none;z-index:' + z); root.appendChild(e); root.appendChild(fr); ly.slots.push({ e, fr, w: z === 2 ? 'c' : 'g', col });
           if (LY_EDITOR){
             e.style.background = 'repeating-linear-gradient(45deg,rgba(60,70,95,.55),rgba(60,70,95,.55) ' + px(14) + ',rgba(70,82,110,.55) ' + px(14) + ',rgba(70,82,110,.55) ' + px(28) + ')'; e.style.display = 'flex'; e.style.alignItems = 'center'; e.style.justifyContent = 'center'; e.style.textAlign = 'center'; e.style.fontWeight = '700'; e.style.lineHeight = '1.25';
             const lab = document.createElement('div'); e.appendChild(lab);
@@ -2290,6 +2348,7 @@
       });
     }
     { const geo = JSON.stringify(L); if (ly.geo !== geo){ ly.geo = geo; ly.place.forEach(f => f(L)); } }
+    root.style.fontFamily = ff; root.style.color = txt; lyDecorate(ly, item, L, k);
     ly.stats.forEach(t => { const p = L.players[t.i]; t.r = p.info; t.f = p.infoF; });
     ly.teams.forEach(t => { const p = L.players[t.i]; t.r = { w: p.team.w - 16, h: p.team.h - 12 }; t.cols = p.cols; t.f = p.teamF; });
     // Team-Flächen aktualisieren (nutzen den normalen Tracker-Renderer mit eigenen Daten je Spieler)
@@ -7958,7 +8017,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
   // Live-Updates aus Firebase
   // Sperrliste zuerst laden (max. 1,5 s warten), damit gesperrte Adressen gar nicht erst angefragt werden
   let blockReady = false, pendingSnap = null;
-  const renderSnap = v => { GRPA = (v && v._groups) || {}; SCNV = (v && v._scenes) || {}; SCTR = sceneSnapCheck(v) ? trParams(v._trans) : null; try { render(v, Date.now()); } finally { SCTR = null; } }; // Rohdaten aus Firebase: Gruppen-Animationen merken (spätere Neuzeichnungen kennen _groups nicht mehr)
+  const renderSnap = v => { LYIMG = (v && v._lybg) || {}; GRPA = (v && v._groups) || {}; SCNV = (v && v._scenes) || {}; SCTR = sceneSnapCheck(v) ? trParams(v._trans) : null; try { render(v, Date.now()); } finally { SCTR = null; } }; // Rohdaten aus Firebase: Gruppen-Animationen merken (spätere Neuzeichnungen kennen _groups nicht mehr)
   function markBlockReady(){ if (blockReady) return; blockReady = true; if (pendingSnap){ const ps = pendingSnap; pendingSnap = null; renderSnap(ps.val()); } }
   try { db.ref('config/blocklist').on('value', s => { applyBlockValue(s.val()); markBlockReady(); }, () => markBlockReady()); } catch (e){ markBlockReady(); }
   setTimeout(markBlockReady, 1500);
@@ -8023,7 +8082,7 @@ vu|Vanuatu||oc|3`.trim().split('\n').map(l => { const p = l.split('|'); return {
   // ---- Aktualisierung per Knopfdruck: Ein Admin löst im Editor „Overlays aktualisieren“ aus (config/overlayRelease/t). Alle laufenden Overlays laden sich dann neu (OBS-Cache-Aktualisierung nicht nötig). ----
   // Läuft gerade eine Spielrunde, wird bis zu 10 Minuten gewartet, damit nichts mitten im Spiel zurückgesetzt wird. Es gibt KEIN automatisches Nachsehen im Hintergrund mehr.
   if (/[?&]solve=1\b/.test(location.search)) window.MM_SOLVE = true; // Admin-Ansicht im Browser (Memory-Lösung); in OBS nicht gesetzt
-  const OVERLAY_BUILD = '2026-12-24-0010';
+  const OVERLAY_BUILD = '2026-12-24-1530';
   // Statusmeldung für den Editor: Diese Quelle meldet ihre Version (ovstat/<Schlüssel>/<Instanz>), damit dort „Overlay aktuell / veraltet“ angezeigt werden kann. Beim Schließen verschwindet der Eintrag.
   (function(){
     if (!HM.obsKey || !HM.db) return;
