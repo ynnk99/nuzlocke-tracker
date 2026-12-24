@@ -33,15 +33,16 @@
   <div id="bad" class="card err" style="display:none"><b>Dieser Link ist unvollständig.</b> Bitte den kompletten Link verwenden, den du bekommen hast.</div>
   <div id="app">
     <div class="card"><h2><span>1</span>Spiel</h2>
-      <select id="fam"><option value="3">Gen 3 · GBA (Rubin, Saphir, Smaragd, Feuerrot, Blattgrün)</option><option value="4">Gen 4 · DS (Diamant, Perl, Platin, HeartGold, SoulSilver)</option><option value="5">Gen 5 · DS (Schwarz, Weiß, Schwarz 2, Weiß 2)</option></select>
+      <select id="fam"><option value="3">Gen 3 · GBA (Rubin, Saphir, Smaragd, Feuerrot, Blattgrün)</option><option value="4">Gen 4 · DS (Diamant, Perl, Platin, HeartGold, SoulSilver)</option><option value="5">Gen 5 · DS (Schwarz, Weiß, Schwarz 2, Weiß 2)</option><option value="6">Gen 6 + 7 · 3DS (X, Y, Omega Rubin, Alpha Saphir, Sonne, Mond, Ultrasonne, Ultramond)</option></select>
     </div>
     <div class="card"><h2><span>2</span>Ordner für den Austausch</h2>
       <p class="hint" style="margin-top:0">Lege einen <b>leeren</b> Ordner an und trage hier den vollständigen Pfad ein, z. B. <code>C:\Users\Name\Documents\pokesync</code>.</p>
       <input type="text" id="path" placeholder="C:\Users\Name\Documents\pokesync" spellcheck="false">
     </div>
-    <div class="card"><h2><span>3</span>Skript in den Emulator laden</h2>
+    <div class="card"><h2><span>3</span><b id="s3t" style="font-weight:inherit">Skript in den Emulator laden</b></h2>
       <button class="small-btn" id="lua">⬇ Lua-Skript herunterladen</button>
-      <p class="hint">Das Skript muss <u>nicht</u> in den Ordner. Es wird im Emulator gestartet und schreibt selbst Dateien dorthin.<br>DeSmuME: Tools → Lua Scripting → New Lua Script Window → Browse → Run.<br>mGBA: Tools → Scripting → File → Load script.<br>BizHawk: Tools → Lua Console → Open Script.<br>Danach das Spiel starten und einen Spielstand laden.</p>
+      <p class="hint" id="h3ds" style="display:none"><b>Azahar:</b> bei geschlossenem Spiel unter Emulation → Konfigurieren → Debug den Haken bei „RPC-Server aktivieren“ (Enable RPC server) setzen. <b>Citra:</b> nichts einzustellen.<br>Spiel starten und Spielstand laden, dann pokemon-3ds-sync.bat doppelklicken (Windows) und das Fenster offen lassen. Warnt der Browser oder Windows vor der Datei, kannst du sie behalten und mit „Weitere Informationen → Trotzdem ausführen“ starten.</p>
+      <p class="hint" id="hlua">Das Skript muss <u>nicht</u> in den Ordner. Es wird im Emulator gestartet und schreibt selbst Dateien dorthin.<br>DeSmuME: Tools → Lua Scripting → New Lua Script Window → Browse → Run.<br>mGBA: Tools → Scripting → File → Load script.<br>BizHawk: Tools → Lua Console → Open Script.<br>Danach das Spiel starten und einen Spielstand laden.</p>
     </div>
     <div class="card"><h2><span>4</span>Verbinden</h2>
       <div id="noapi" class="hint" style="display:none;margin-top:0">Dafür wird Chrome oder Edge benötigt (in Brave: <code>brave://flags/#file-system-access-api</code> aktivieren).</div>
@@ -67,7 +68,7 @@
 <script src="firebase-config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
-<script src="emusync.js"></script>
+<script src="emusync.js?v=20261224"></script>
 <script>
 (function(){
   const $ = id => document.getElementById(id);
@@ -82,7 +83,8 @@
   const cfg = () => { let c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e){} return Object.assign({ fam: 4, path: '', addr: 0, afam: 0 }, c); };
   const save = o => { try { localStorage.setItem(KEY, JSON.stringify(Object.assign(cfg(), o))); } catch (e){} };
   const c0 = cfg(); $('fam').value = String(c0.fam); $('path').value = c0.path;
-  $('fam').onchange = () => { save({ fam: +$('fam').value }); if (E.on) E.stop('Spiel geändert – bitte neu verbinden.'); };
+  const famUi = () => { const n3 = +$('fam').value === 6; $('h3ds').style.display = n3 ? '' : 'none'; $('hlua').style.display = n3 ? 'none' : ''; $('s3t').textContent = n3 ? 'Hilfsprogramm starten' : 'Skript in den Emulator laden'; $('lua').textContent = n3 ? '⬇ Hilfsprogramm herunterladen' : '⬇ Lua-Skript herunterladen'; }; famUi();
+  $('fam').onchange = () => { famUi(); save({ fam: +$('fam').value }); if (E.on) E.stop('Spiel geändert – bitte neu verbinden.'); };
   $('path').oninput = () => save({ path: $('path').value.trim() });
   if (!('showDirectoryPicker' in window)){ $('noapi').style.display = ''; $('connect').style.display = 'none'; }
   EMU.hGet('dir').then(h => { if (h && 'showDirectoryPicker' in window) $('resume').style.display = ''; });
@@ -136,7 +138,7 @@
   async function start(h){ const c = cfg(); await E.start(h, +c.fam, c.addr && c.afam === +c.fam ? c.addr : 0); }
   $('connect').onclick = async () => { try { const h = await window.showDirectoryPicker({ mode: 'readwrite' }); await EMU.hPut('dir', h); await start(h); } catch (e){ if (e && e.name !== 'AbortError') alert('Ordner konnte nicht verbunden werden: ' + e.message); } };
   $('resume').onclick = async () => { try { const h = await EMU.hGet('dir'); if (!h) return; if ((await h.requestPermission({ mode: 'readwrite' })) !== 'granted'){ alert('Zugriff nicht erlaubt'); return; } await start(h); } catch (e){ alert('Fortsetzen nicht möglich: ' + e.message); } };
-  $('lua').onclick = () => { const c = cfg(); if (!c.path){ alert('Bitte zuerst den Ordner-Pfad eintragen.'); return; } const blob = new Blob([EMU.lua({ gen: c.fam, folder: c.path })], { type: 'text/plain' }), u = URL.createObjectURL(blob), l = document.createElement('a'); l.href = u; l.download = 'pokemon-sync-gen' + c.fam + '.lua'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); };
+  $('lua').onclick = () => { const c = cfg(); if (!c.path){ alert('Bitte zuerst den Ordner-Pfad eintragen.'); return; } const sf = EMU.script({ gen: c.fam, folder: c.path }), blob = new Blob([sf.text], { type: +c.fam === 6 ? 'application/octet-stream' : 'text/plain' }), u = URL.createObjectURL(blob), l = document.createElement('a'); l.href = u; l.download = sf.name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); };
   ui();
 })();
 </script>
